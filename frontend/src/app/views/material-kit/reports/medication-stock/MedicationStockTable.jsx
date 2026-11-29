@@ -47,7 +47,9 @@ export default function StockShortageReport() {
 
   // لیست یکتای تأمین‌کنندگان
   const uniqueSuppliers = useMemo(() => {
-    const suppliers = data.map(item => item.supplier_name).filter(Boolean);
+    const suppliers = (Array.isArray(data) ? data : [])
+      .map((item) => item.supplier_name)
+      .filter(Boolean);
     return ["all", ...new Set(suppliers)];
   }, [data]);
 
@@ -66,9 +68,11 @@ export default function StockShortageReport() {
     const currentStockRange = searchParams.get("stockRange");
     const currentExpiry = searchParams.get("expiryStatus");
     const currentSupplier = searchParams.get("supplier");
-    if (stockRangeFilter !== currentStockRange || 
-        expiryFilter !== currentExpiry || 
-        supplierFilter !== currentSupplier) {
+    if (
+      stockRangeFilter !== currentStockRange ||
+      expiryFilter !== currentExpiry ||
+      supplierFilter !== currentSupplier
+    ) {
       setSearchParams({});
     }
   }, [stockRangeFilter, expiryFilter, supplierFilter, setSearchParams]);
@@ -83,10 +87,20 @@ export default function StockShortageReport() {
       setLoading(true);
       try {
         const res = await api.get("/reports/medication-stock");
-        setData(res.data || []);
+        // ✅ اصلاح: اطمینان از اینکه داده همیشه آرایه است
+        const raw = res?.data;
+        const list = Array.isArray(raw)
+          ? raw
+          : Array.isArray(raw?.data)
+          ? raw.data
+          : Array.isArray(raw?.results)
+          ? raw.results
+          : [];
+        setData(list);
       } catch (err) {
         console.error(err);
         setError("خطا در دریافت داده‌ها");
+        setData([]);
       } finally {
         setLoading(false);
       }
@@ -94,43 +108,56 @@ export default function StockShortageReport() {
     fetchData();
   }, [api, user, authLoading]);
 
-  useEffect(() => setPage(0), [searchTerm, expiryFilter, stockRangeFilter, supplierFilter]);
+  useEffect(
+    () => setPage(0),
+    [searchTerm, expiryFilter, stockRangeFilter, supplierFilter]
+  );
 
   const isStockInRange = (stock, range) => {
     switch (range) {
-      case "0-10": return stock >= 0 && stock <= 10;
-      case "11-20": return stock >= 11 && stock <= 20;
-      case "21-50": return stock >= 21 && stock <= 50;
-      case "51+": return stock >= 51;
-      case "0-20": return stock >= 0 && stock <= 20;
-      case "all": return true;
-      default: return true;
+      case "0-10":
+        return stock >= 0 && stock <= 10;
+      case "11-20":
+        return stock >= 11 && stock <= 20;
+      case "21-50":
+        return stock >= 21 && stock <= 50;
+      case "51+":
+        return stock >= 51;
+      case "0-20":
+        return stock >= 0 && stock <= 20;
+      case "all":
+        return true;
+      default:
+        return true;
     }
   };
 
   const filteredData = useMemo(() => {
-    let filtered = data;
-    
+    // ✅ اصلاح: اطمینان از اینکه data آرایه است
+    let filtered = Array.isArray(data) ? data : [];
+
     // فیلتر بر اساس محدوده موجودی
-    filtered = filtered.filter(item => isStockInRange(item.available_stock, stockRangeFilter));
-    
+    filtered = filtered.filter((item) =>
+      isStockInRange(item.available_stock, stockRangeFilter)
+    );
+
     // فیلتر بر اساس جستجو
     if (searchTerm.trim()) {
-      filtered = filtered.filter(item =>
+      filtered = filtered.filter((item) =>
         item.medication_name?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
-    
+
     // فیلتر بر اساس وضعیت انقضا
     if (expiryFilter !== "all") {
-      filtered = filtered.filter(item => item.expiry_status === expiryFilter);
+      filtered = filtered.filter((item) => item.expiry_status === expiryFilter);
     }
-    
+
     // ✅ فیلتر بر اساس تأمین‌کننده
     if (supplierFilter !== "all") {
-      filtered = filtered.filter(item => item.supplier_name === supplierFilter);
+      filtered = filtered.filter((item) => item.supplier_name === supplierFilter);
     }
-    
+
     return filtered;
   }, [data, searchTerm, expiryFilter, stockRangeFilter, supplierFilter]);
 
@@ -144,15 +171,20 @@ export default function StockShortageReport() {
   };
 
   const getStockChip = (stock) => {
-    if (stock <= 10) return <Chip label="کمبود شدید" color="error" size="small" />;
-    if (stock <= 20) return <Chip label="نزدیک به کمبود" color="warning" size="small" />;
-    if (stock <= 50) return <Chip label="متوسط" color="info" size="small" />;
+    if (stock <= 10)
+      return <Chip label="کمبود شدید" color="error" size="small" />;
+    if (stock <= 20)
+      return <Chip label="نزدیک به کمبود" color="warning" size="small" />;
+    if (stock <= 50)
+      return <Chip label="متوسط" color="info" size="small" />;
     return <Chip label="زیاد" color="success" size="small" />;
   };
 
   const getExpiryChip = (status) => {
-    if (status === "EXPIRED") return <Chip label="تاریخ گذشته" color="error" size="small" />;
-    if (status === "NEAR_EXPIRY") return <Chip label="نزدیک به انقضا" color="warning" size="small" />;
+    if (status === "EXPIRED")
+      return <Chip label="تاریخ گذشته" color="error" size="small" />;
+    if (status === "NEAR_EXPIRY")
+      return <Chip label="نزدیک به انقضا" color="warning" size="small" />;
     return <Chip label="معتبر" color="success" size="small" />;
   };
 
@@ -269,15 +301,22 @@ export default function StockShortageReport() {
                 </TableHead>
                 <TableBody>
                   {filteredData
-                    .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+                    .slice(
+                      page * rowsPerPage,
+                      page * rowsPerPage + rowsPerPage
+                    )
                     .map((item, idx) => (
                       <TableRow key={idx}>
                         <TableCell>{item.medication_name}</TableCell>
                         <TableCell>{item.available_stock}</TableCell>
-                        <TableCell>{getStockChip(item.available_stock)}</TableCell>
+                        <TableCell>
+                          {getStockChip(item.available_stock)}
+                        </TableCell>
                         <TableCell>
                           {item.nearest_expiry_date
-                            ? new Date(item.nearest_expiry_date).toLocaleDateString("fa-IR")
+                            ? new Date(
+                                item.nearest_expiry_date
+                              ).toLocaleDateString("fa-IR")
                             : "—"}
                         </TableCell>
                         <TableCell>{getExpiryChip(item.expiry_status)}</TableCell>
