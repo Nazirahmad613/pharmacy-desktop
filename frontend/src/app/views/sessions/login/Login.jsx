@@ -69,8 +69,14 @@ export default function Login() {
 
   return (
     <div className="login-page" dir="rtl">
-      {/* پس‌زمینه مانیتور علائم حیاتی و خط ضربان قلب (ECG) */}
+      {/* پس‌زمینه تصویر شفاخانه + انیمیشن‌های ECG */}
       <div className="hospital-ecg-background">
+        {/* تصویر پس‌زمینه انتخاب‌شده */}
+        <div className="hospital-image-layer" />
+
+        {/* لایه تیره برای خوانایی */}
+        <div className="image-dark-overlay" />
+
         {/* خطوط شبکه مانیتور شفاخانه */}
         <div className="medical-grid"></div>
 
@@ -105,8 +111,7 @@ export default function Login() {
           </div>
 
           <div className="title-area">
-            <h2>سیستم مدیریت شفاخانه الفلاح</h2>
-            
+            <h2>سیستم مدیریت شفاخانه معالجوی الفلاح</h2>
           </div>
 
           <Formik
@@ -170,7 +175,7 @@ export default function Login() {
                 >
                   {loading ? "در حال تائید هویت..." : "ورود"}
                 </button>
-              </form> 
+              </form>
             )}
           </Formik>
         </div>
@@ -189,7 +194,6 @@ export default function Login() {
         .login-page {
           width: 100vw;
           height: 100vh;
-          background: radial-gradient(circle at 50% 25%, #081726 0%, #050e18 60%, #02070d 100%);
           overflow: hidden;
           font-family: 'Vazirmatn', sans-serif;
           position: relative;
@@ -204,15 +208,35 @@ export default function Login() {
           z-index: 0;
         }
 
+        /* لایه تصویر انتخاب‌شده (عکس شما از پوشه public) */
+        .hospital-image-layer {
+          position: absolute;
+          inset: 0;
+          background-image: url('/hospital-bg.jpg');
+          background-size: cover;
+          background-position: center;
+          background-repeat: no-repeat;
+          z-index: 0;
+        }
+
+        /* لایه تیره روی عکس برای خوانایی */
+        .image-dark-overlay {
+          position: absolute;
+          inset: 0;
+          background: rgba(3, 12, 22, 0.55);
+          z-index: 1;
+        }
+
         /* خطوط شطرنجی مانیتور علائم حیاتی */
         .medical-grid {
           position: absolute;
           width: 100%;
           height: 100%;
           background-size: 40px 40px;
-          background-image: 
-            linear-gradient(to right, rgba(152, 255, 76, 0.04) 1px, transparent 1px),
+          background-image:
+            linear-gradient(to right, rgba(217, 229, 210, 0.04) 1px, transparent 1px),
             linear-gradient(to bottom, rgba(152, 255, 76, 0.04) 1px, transparent 1px);
+          z-index: 2;
         }
 
         /* قلب تپنده در پس‌زمینه با افکت رادار موجی */
@@ -225,7 +249,7 @@ export default function Login() {
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          z-index: 1;
+          z-index: 3;
         }
 
         .beating-heart-icon {
@@ -287,6 +311,7 @@ export default function Login() {
           height: 140px;
           display: flex;
           animation: scrollECG 4.5s linear infinite;
+          z-index: 3;
         }
 
         .ecg-svg {
@@ -325,24 +350,25 @@ export default function Login() {
           padding: 20px;
         }
 
+        /* باکس لاگین سفید */
         .login-box {
           width: 420px;
-          background: rgba(8, 18, 30, 0.85);
+          background: rgba(255, 255, 255, 0.82);
           backdrop-filter: blur(16px);
           -webkit-backdrop-filter: blur(16px);
-          border: 1.5px solid rgba(152, 255, 76, 0.85);
+          border: 1.5px solid rgba(152, 255, 76, 0.7);
           padding: 36px 30px;
           border-radius: 24px;
           display: flex;
           flex-direction: column;
           gap: 15px;
-          box-shadow: 0 0 25px rgba(152, 255, 76, 0.28), 0 20px 50px rgba(0, 0, 0, 0.85);
+          box-shadow: 0 0 25px rgba(152, 255, 76, 0.25), 0 20px 50px rgba(0, 0, 0, 0.35);
           direction: rtl;
           transition: 0.3s;
         }
 
         .login-box:hover {
-          box-shadow: 0 0 35px rgba(152, 255, 76, 0.42), 0 25px 60px rgba(0, 0, 0, 0.9);
+          box-shadow: 0 0 35px rgba(152, 255, 76, 0.4), 0 25px 60px rgba(0, 0, 0, 0.45);
         }
 
         .logo-container {
@@ -351,9 +377,10 @@ export default function Login() {
           margin-bottom: 5px;
         }
 
+        /* لوگو روی پس‌زمینه سفید باید تیره نمایش داده شود */
         .logo-container svg,
         .logo-container img {
-          filter: brightness(0) invert(1);
+          filter: none;
           transform: scale(1.05);
         }
 
@@ -362,17 +389,12 @@ export default function Login() {
           margin-bottom: 8px;
         }
 
+        /* متن عنوان تیره برای خوانایی روی سفید */
         .title-area h2 {
-          color: #ffffff;
+          color: #0e2a47;
           font-size: 22px;
           font-weight: 700;
           letter-spacing: 0.3px;
-        }
-
-        .title-area .subtitle {
-          color: #f7f8f9;
-          font-size: 12px;
-          margin-top: 4px;
         }
 
         /* ورودی‌ها و آیکون‌ها */
@@ -381,31 +403,37 @@ export default function Login() {
           margin-bottom: 6px;
         }
 
+        /* فیلدهای ورودی روشن با متن تیره */
         .input-group input {
           width: 100%;
           padding: 13px 44px 13px 40px;
-          border: 1px solid rgba(152, 255, 76, 0.25);
+          border: 1px solid rgba(50, 22, 164, 0.25);
           outline: none;
           border-radius: 10px;
-          background: rgba(14, 28, 46, 0.85);
-          color: white;
+          background: rgba(240, 245, 250, 0.95);
+          color: #0e2a47;
           font-family: inherit;
           font-size: 14px;
           transition: all 0.3s ease;
         }
 
-        .input-group input:focus {
-          border-color: #98ff4c;
-          box-shadow: 0 0 14px rgba(152, 255, 76, 0.35);
-          background: rgba(14, 28, 46, 1);
+        .input-group input::placeholder {
+          color: rgba(14, 42, 71, 0.5);
         }
 
+        .input-group input:focus {
+          border-color: #3216a4;
+          box-shadow: 0 0 14px rgba(50, 22, 164, 0.25);
+          background: #ffffff;
+        }
+
+        /* آیکون‌ها با رنگ بنفش تیره برای دیده شدن روی سفید */
         .input-icon {
           position: absolute;
           right: 14px;
           top: 50%;
           transform: translateY(-50%);
-          color: #98ff4c;
+          color: #3216a4;
           font-size: 16px;
         }
 
@@ -416,9 +444,9 @@ export default function Login() {
           transform: translateY(-50%);
           font-size: 11px;
           cursor: pointer;
-          color: #98ff4c;
+          color: #3216a4;
           font-weight: bold;
-          background: rgba(152, 255, 76, 0.15);
+          background: rgba(50, 22, 164, 0.1);
           padding: 4px 9px;
           border-radius: 20px;
           transition: 0.25s;
@@ -426,7 +454,7 @@ export default function Login() {
         }
 
         .show-btn:hover {
-          background: rgba(152, 255, 76, 0.35);
+          background: rgba(50, 22, 164, 0.22);
         }
 
         .login-btn {
@@ -442,12 +470,12 @@ export default function Login() {
           transition: all 0.3s ease;
           margin-top: 10px;
           font-family: inherit;
-          box-shadow: 0 4px 16px rgba(152, 255, 76, 0.35);
+          box-shadow: 0 4px 16px rgba(50, 22, 164, 0.35);
         }
 
         .login-btn:hover:not(:disabled) {
           transform: translateY(-2px);
-          box-shadow: 0 8px 24px rgba(152, 255, 76, 0.55);
+          box-shadow: 0 8px 24px rgba(50, 22, 164, 0.55);
         }
 
         .login-btn:disabled {
@@ -455,9 +483,10 @@ export default function Login() {
           cursor: not-allowed;
         }
 
+        /* خطاها با رنگ قرمز تیره برای خوانایی روی سفید */
         .error {
           font-size: 12px;
-          color: #ff7676;
+          color: #d32f2f;
           margin-bottom: 8px;
           margin-top: -2px;
           padding-right: 6px;
@@ -465,12 +494,12 @@ export default function Login() {
 
         .login-error {
           font-size: 13px;
-          color: #ffd0c2;
+          color: #b71c1c;
           font-weight: bold;
           margin-bottom: 10px;
           text-align: center;
-          background: rgba(220, 53, 69, 0.25);
-          border: 1px solid rgba(220, 53, 69, 0.4);
+          background: rgba(220, 53, 69, 0.12);
+          border: 1px solid rgba(220, 53, 69, 0.35);
           padding: 9px;
           border-radius: 10px;
         }
