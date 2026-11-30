@@ -31,6 +31,53 @@ const AFGHAN_MONTHS = [
   'میزان', 'عقرب', 'قوس', 'جدی', 'دلو', 'حوت',
 ];
 
+// ============================================================
+// ✅ تبدیل امن هر مقدار به رشته (برای label)
+// ============================================================
+const toSafeString = (val) => {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'string') return val;
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+  if (val instanceof Date) return val.toISOString().split('T')[0];
+  if (typeof val === 'object') {
+    // اگر آبجکت است، سعی کن فیلدهای شناخته‌شده را بگیر
+    if (val.date) return toSafeString(val.date);
+    if (val.value) return toSafeString(val.value);
+    if (val.label) return toSafeString(val.label);
+    try { return JSON.stringify(val); } catch { return ''; }
+  }
+  return String(val);
+};
+
+// ============================================================
+// ✅ تبدیل امن هر مقدار به عدد
+// ============================================================
+const toSafeNumber = (val) => {
+  if (val === null || val === undefined) return 0;
+  if (typeof val === 'number') return isFinite(val) ? val : 0;
+  if (typeof val === 'string') {
+    const n = Number(val);
+    return isFinite(n) ? n : 0;
+  }
+  if (typeof val === 'object') {
+    if (val.value !== undefined) return toSafeNumber(val.value);
+    if (val.amount !== undefined) return toSafeNumber(val.amount);
+    if (val.total !== undefined) return toSafeNumber(val.total);
+  }
+  return 0;
+};
+
+// ============================================================
+// ✅ نرمال‌سازی برچسب ماه
+// ============================================================
+const monthLabel = (item) => {
+  const m = toSafeNumber(item?.month);
+  const y = toSafeNumber(item?.year);
+  if (!m) return toSafeString(item?.journal_date) || '';
+  const name = AFGHAN_MONTHS[m - 1] || `ماه ${m}`;
+  return `${name} ${y}`;
+};
+
 const BenefitsChart = () => {
   const { api } = useAuth();
 
@@ -40,7 +87,7 @@ const BenefitsChart = () => {
   const [loading, setLoading]       = useState(true);
   const [error, setError]           = useState(null);
 
-  /* ---------- دریافت داده از همان کنترلر گزارش ---------- */
+  /* ---------- دریافت داده ---------- */
   useEffect(() => {
     fetchData();
   }, [reportType]);
@@ -50,17 +97,28 @@ const BenefitsChart = () => {
     setError(null);
 
     try {
-      const response = await api.get('/benefits/chart', {
+      // ✅ از endpoint /benefits استفاده می‌کنیم
+      const response = await api.get('/benefits', {
         params: { type: reportType },
       });
 
       console.log('Chart API Response:', response.data);
 
-      /* پاسخ مستقیماً آرایه است (مثل index) */
-      const responseData = Array.isArray(response.data) ? response.data : [];
+      // ✅ استخراج آرایه امن از هر شکل
+      let payload = response.data;
+      if (payload && !Array.isArray(payload) && Array.isArray(payload.data)) {
+        payload = payload.data;
+      }
+      const responseData = Array.isArray(payload) ? payload : [];
 
-      prepareChartData(responseData);
+      // ✅ مرتب‌سازی صعودی
+      const sorted = [...responseData].sort((a, b) => {
+        const da = toSafeString(a?.journal_date || a?.date || '');
+        const db = toSafeString(b?.journal_date || b?.date || '');
+        return da.localeCompare(db);
+      });
 
+      prepareChartData(sorted);
     } catch (err) {
       console.error('Error fetching benefits chart data:', err);
       setError('خطا در دریافت داده‌های چارت');
@@ -77,28 +135,24 @@ const BenefitsChart = () => {
       return;
     }
 
-    let labels  = [];
-    let values  = [];   // مفاد خالص
-    let credits = [];   // درآمد
-    let debits  = [];   // مصارف
+    let labels = [];
 
-    /* ---------- برچسب محور X ---------- */
     if (reportType === 'monthly') {
-      labels = data.map((item) => {
-        const idx  = parseInt(item.month, 10) - 1;
-        const name = AFGHAN_MONTHS[idx] || `ماه ${item.month}`;
-        return `${name} ${item.year}`;
-      });
+      labels = data.map(monthLabel);
     } else if (reportType === 'daily') {
-      labels = data.map((item) => item.journal_date || item.date || '');
+      labels = data.map((item) =>
+        toSafeString(item?.journal_date || item?.date || '')
+      );
     } else if (reportType === 'yearly') {
-      labels = data.map((item) => String(item.year));
+      labels = data.map((item) => toSafeString(item?.year || ''));
     }
 
-    /* ---------- مقادیر ---------- */
-    values  = data.map((item) => Number(item.net_benefit)  || 0);
-    credits = data.map((item) => Number(item.total_credit) || 0);
-    debits  = data.map((item) => Number(item.total_debit)  || 0);
+    // ✅ مطمئن شو labelها همه رشته هستند
+    labels = labels.map((l) => toSafeString(l));
+
+    const values  = data.map((item) => toSafeNumber(item?.net_benefit));
+    const credits = data.map((item) => toSafeNumber(item?.total_credit));
+    const debits  = data.map((item) => toSafeNumber(item?.total_debit));
 
     setChartData({
       labels,
@@ -150,8 +204,10 @@ const BenefitsChart = () => {
         rtl: true,
         callbacks: {
           label: function (context) {
-            const label = context.dataset.label || '';
-            const value = context.raw || 0;
+            // ✅ تبدیل امن
+            const label = toSafeString(context?.dataset?.label || '');
+            const rawValue = context?.raw;
+            const value = toSafeNumber(rawValue);
             return `${label}: ${new Intl.NumberFormat('fa-IR').format(value)} افغانی`;
           },
         },
@@ -162,7 +218,10 @@ const BenefitsChart = () => {
         beginAtZero: true,
         title: { display: true, text: 'مبلغ (افغانی)' },
         ticks: {
-          callback: (value) => new Intl.NumberFormat('fa-IR').format(value),
+          callback: (value) => {
+            const n = toSafeNumber(value);
+            return new Intl.NumberFormat('fa-IR').format(n);
+          },
         },
       },
       x: {
@@ -175,7 +234,11 @@ const BenefitsChart = () => {
               ? 'ماه'
               : 'سال',
         },
-        ticks: { maxRotation: 45, minRotation: 45 },
+        ticks: {
+          maxRotation: 45,
+          minRotation: 45,
+          callback: (value) => toSafeString(value),
+        },
       },
     },
   };
@@ -219,7 +282,7 @@ const BenefitsChart = () => {
     );
   }
 
-  /* ---------- محاسبات خلاصه (فقط روی مفاد خالص) ---------- */
+  /* ---------- محاسبات خلاصه ---------- */
   const netValues = chartData.datasets[0]?.data || [];
   const maxNet    = netValues.length ? Math.max(...netValues) : 0;
   const minNet    = netValues.length ? Math.min(...netValues) : 0;
@@ -310,7 +373,7 @@ const BenefitsChart = () => {
           </div>
           <div>
             <strong>میانگین مفاد:</strong>{' '}
-            {new Intl.NumberFormat('fa-IR').format(avgNet.toFixed(0))} افغانی
+            {new Intl.NumberFormat('fa-IR').format(Math.round(avgNet))} افغانی
           </div>
           <div>
             <strong>مجموع مفاد:</strong>{' '}

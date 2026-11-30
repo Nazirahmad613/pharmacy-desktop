@@ -551,19 +551,96 @@ class SalesController extends Controller
         }
     }
 
-    public function view()
-    {
-        return SalesView::orderBy('journal_date', 'desc')->get();
+    // app/Http/Controllers/SalesController.php
+
+public function view()
+{
+    try {
+        // ✅ مستقیم از جدول sales — بدون هیچ وابستگی به ویو
+        $rows = DB::table('sales as s')
+            ->leftJoin('registrations as r', 'r.reg_id', '=', 's.cust_id')
+            ->leftJoin('patients as p', 'p.id', '=', 'r.patient_id')
+            ->leftJoin('journals as j', function ($join) {
+                $join->on('j.ref_id', '=', 's.sales_id')
+                     ->where('j.ref_type', '=', 'sale');
+            })
+            ->select([
+                's.sales_id as id',
+                's.sales_date as journal_date',
+                's.total_sales',
+                's.discount',
+                's.net_sales',
+                's.total_paid',
+                's.remaining_amount',
+                's.sales_id',
+                's.cust_id',
+                's.tazkira_number',
+                DB::raw("COALESCE(TRIM(COALESCE(p.first_name,'') || ' ' || COALESCE(p.last_name,'')), 'نامشخص') as customer_name"),
+                DB::raw("COALESCE(j.description, '-') as doctor_name"),
+                DB::raw("COALESCE(j.description, '-') as gen_name"),
+                DB::raw("COALESCE(s.net_sales, 0) as amount"),
+            ])
+            ->orderBy('s.sales_date', 'desc')
+            ->get();
+
+        // ✅ اگر sales خالی بود، از journals (فروش‌ها) بخوان
+        if ($rows->isEmpty()) {
+            $rows = DB::table('journals as j')
+                ->leftJoin('registrations as r', 'r.reg_id', '=', 'j.reg_id')
+                ->leftJoin('patients as p', 'p.id', '=', 'r.patient_id')
+                ->where('j.ref_type', 'sale')
+                ->select([
+                    'j.id',
+                    'j.journal_date',
+                    'j.amount',
+                    'j.ref_id as sales_id',
+                    'j.ref_type',
+                    'j.description',
+                    DB::raw("COALESCE(TRIM(COALESCE(p.first_name,'') || ' ' || COALESCE(p.last_name,'')), 'نامشخص') as customer_name"),
+                    DB::raw("'-' as doctor_name"),
+                    DB::raw("COALESCE(j.description, '-') as gen_name"),
+                    DB::raw("COALESCE(j.amount, 0) as net_sales"),
+                    DB::raw("COALESCE(j.amount, 0) as total_paid"),
+                    DB::raw("0 as remaining_amount"),
+                ])
+                ->orderBy('j.journal_date', 'desc')
+                ->get();
+        }
+
+        return response()->json($rows);
+    } catch (\Throwable $e) {
+        \Log::error('SalesController@view failed: ' . $e->getMessage(), [
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+        ]);
+        return response()->json([]);
     }
+}
 
     public function chart()
-    {
-        return SalesView::selectRaw("
-                DATE(journal_date) as date,
-                SUM(amount) as total
-            ")
+{
+    try {
+        // ✅ مستقیم از جدول journals به جای view_sales_summary
+        $rows = DB::table('journals')
+            ->selectRaw('DATE(journal_date) as date, SUM(amount) as total')
+            ->whereNotNull('journal_date')
             ->groupBy('date')
-            ->orderBy('date')
+            ->orderBy('date', 'asc')
             ->get();
+
+        return response()->json([
+            'success' => true,
+            'data'    => $rows,
+        ]);
+    } catch (\Throwable $e) {
+        \Log::error('SalesController@chart failed: ' . $e->getMessage());
+
+        // ✅ به جای خطای 500، آرایه خالی برمی‌گردانیم تا فرانت خراب نشود
+        return response()->json([
+            'success' => true,
+            'data'    => [],
+            'warning' => 'نمودار فروش در دسترس نیست',
+        ]);
     }
+}
 }

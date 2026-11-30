@@ -177,6 +177,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // ===== Dashboard =====
     Route::get('/dashboard', [DashboardController::class, 'index']);
+    Route::get('/dashboard-daily', [DashboardController::class, 'index']);
+    Route::get('/dashboard-sales', [DashboardController::class, 'sales']);
 
     // ===== Medications =====
     Route::get('/medications', [MedicationController::class, 'index']);
@@ -631,27 +633,24 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // ============================================================
-    // ✅ Purchases (اصلاح‌شده)
+    // ✅ Purchases
     // ============================================================
-    // ⚠️ اصلاح: مسیرهای `purchases` باید با کنترلر `ParchasesController` و
-    //     متدهای HTTP صحیح (GET, POST, PUT, DELETE) تعریف شوند.
     Route::prefix('purchases')->group(function () {
         Route::get('/statistics', [ParchasesController::class, 'statistics']);
 
         Route::get('/', [ParchasesController::class, 'index']);
-        Route::post('/', [ParchasesController::class, 'store']);           // ✅ POST برای ایجاد خرید
+        Route::post('/', [ParchasesController::class, 'store']);
         Route::get('/{id}', [ParchasesController::class, 'show'])->where('id', '[0-9]+');
         Route::put('/{id}', [ParchasesController::class, 'update'])->where('id', '[0-9]+');
-        Route::patch('/{id}', [ParchasesController::class, 'update'])->where('id', '[0-9]+'); // ✅ پشتیبانی از PATCH
+        Route::patch('/{id}', [ParchasesController::class, 'update'])->where('id', '[0-9]+');
         Route::delete('/{id}', [ParchasesController::class, 'destroy'])->where('id', '[0-9]+');
     });
 
-    // ✅ اضافه: مسیر جایگزین `parchases` (برای سازگاری با فرانت‌اند قدیمی)
     Route::prefix('parchases')->group(function () {
         Route::get('/statistics', [ParchasesController::class, 'statistics']);
 
         Route::get('/', [ParchasesController::class, 'index']);
-        Route::post('/', [ParchasesController::class, 'store']);           // ✅ POST برای ایجاد خرید
+        Route::post('/', [ParchasesController::class, 'store']);
         Route::get('/{id}', [ParchasesController::class, 'show'])->where('id', '[0-9]+');
         Route::put('/{id}', [ParchasesController::class, 'update'])->where('id', '[0-9]+');
         Route::patch('/{id}', [ParchasesController::class, 'update'])->where('id', '[0-9]+');
@@ -738,12 +737,51 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/hospital/summary', [HospitalReportController::class, 'summary']);
         Route::get('/hospital/by-date', [HospitalReportController::class, 'byDateRange']);
         Route::get('/hospital/export', [HospitalReportController::class, 'export']);
+
+        Route::get('/laboratory', [LaboratoryResultController::class, 'getRequestsWithResults']);
+        Route::get('/laboratory/requests', [LaboratoryRequestController::class, 'getAllRequests']);
+        Route::get('/laboratory/fees', [LaboratoryFeeController::class, 'getAllRequests']);
+
+        Route::get('/radiology', [RadiologyResultController::class, 'getRequestsWithResults']);
+        Route::get('/radiology/requests', [RadiologyRequestController::class, 'getAllRequests']);
+        Route::get('/radiology/fees', [RadiologyFeeController::class, 'getAllRequests']);
+
+        Route::get('/sales', [SalesController::class, 'report']);
+        Route::get('/sales/statistics', [SalesController::class, 'statistics']);
+        Route::get('/purchases', [ParchasesController::class, 'statistics']);
+
+        Route::get('/patients', [PatientController::class, 'statistics']);
+        Route::get('/registrations', [RegistrationsController::class, 'statistics']);
+        Route::get('/registrations/today', [RegistrationsController::class, 'today']);
+        Route::get('/registrations/by-doctor', [RegistrationsController::class, 'byDoctor']);
+
+        Route::get('/profit-loss', [ViewProfitLossController::class, 'index']);
+        Route::get('/profit-loss/summary', [ViewProfitLossController::class, 'summary']);
+        Route::get('/profit-loss/by-date', [ViewProfitLossController::class, 'byDateRange']);
+        Route::get('/account-summary', [AccountSummaryController::class, 'index']);
+        Route::get('/account-summary/by-date', [AccountSummaryController::class, 'byDateRange']);
+
+        Route::get('/inventory', [ViewInventoryController::class, 'index']);
+        Route::get('/inventory/summary', [ViewInventoryController::class, 'summary']);
+        Route::get('/inventory/low-stock', [ViewInventoryController::class, 'lowStock']);
+
+        // ✅ medication-stock اضافه شد
+        Route::get('/medication-stock', [StockReportController::class, 'medicationStock']);
+        Route::get('/medication-stock/summary', [StockReportController::class, 'summary']);
     });
+
+    // ✅ مسیرهای جایگزین برای سازگاری با فرانت‌های قدیمی
+    Route::get('/hospital-reports', [HospitalReportController::class, 'index']);
+    Route::get('/sales-report', [SalesController::class, 'report']);
 
     // ============================================================
     // ✅ Benefits
     // ============================================================
     Route::prefix('benefits')->group(function () {
+        // ⚠️ روت‌های خاص قبل از /{id}
+        Route::get('/chart', [BenefitController::class, 'chart']);
+        Route::get('/summary', [BenefitController::class, 'summary']);
+
         Route::get('/', [BenefitController::class, 'index']);
         Route::post('/', [BenefitController::class, 'store']);
         Route::get('/{id}', [BenefitController::class, 'show'])->where('id', '[0-9]+');
@@ -755,10 +793,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // ✅ Payroll (معاشات)
     // ============================================================
     Route::prefix('payroll')->group(function () {
-        // 📊 داشبورد
         Route::get('/dashboard', [PayrollModelController::class, 'getDashboard']);
 
-        // 👥 کارمندان
         Route::get('/employees',          [PayrollModelController::class, 'getEmployees']);
         Route::post('/employees',         [PayrollModelController::class, 'createEmployee']);
         Route::get('/employees/{id}',     [PayrollModelController::class, 'getEmployee']);
@@ -767,32 +803,25 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/employees/{id}',  [PayrollModelController::class, 'deleteEmployee']);
 
         Route::post('/salaries/pay-bulk', [PayrollModelController::class, 'paySalariesBulk']);
-
-        // 💵 تولید و دریافت معاشات دوره
         Route::post('/salaries/generate', [PayrollModelController::class, 'generateSalaries']);
         Route::get('/salaries',           [PayrollModelController::class, 'getSalaries']);
 
-        // 💰 پرداخت معاشات (گروهی)
         Route::post('/payments',          [PayrollModelController::class, 'paySalariesBulk']);
         Route::get('/payments',           [PayrollModelController::class, 'getSalaries']);
 
-        // 📉 مساعده
         Route::get('/advances',                   [PayrollModelController::class, 'getAdvances']);
         Route::post('/advances',                  [PayrollModelController::class, 'createAdvance']);
         Route::get('/advances/balances',          [PayrollModelController::class, 'getEmployeeAdvanceBalances']);
         Route::post('/advances/{id}/approve',     [PayrollModelController::class, 'approveAdvance'])->where('id', '[0-9]+');
         Route::post('/advances/{id}/reject',      [PayrollModelController::class, 'rejectAdvance'])->where('id', '[0-9]+');
 
-        // 📊 گزارش‌ها
         Route::get('/reports',           [PayrollModelController::class, 'getReports']);
         Route::get('/reports/periods',   [PayrollModelController::class, 'getReportPeriods']);
 
-        // ⚙️ تنظیمات
         Route::get('/settings',          [PayrollModelController::class, 'getSettings']);
         Route::post('/settings',         [PayrollModelController::class, 'updateSettings']);
         Route::put('/settings',          [PayrollModelController::class, 'updateSettings']);
 
-        // 🧮 دیباگ
         Route::get('/debug/advance',     [PayrollModelController::class, 'debugAdvance']);
     });
 
@@ -811,7 +840,6 @@ Route::middleware('auth:sanctum')->group(function () {
     // ✅ Emergency (مریضان اضطراری)
     // ============================================================
     Route::prefix('emergency')->group(function () {
-        // Triage
         Route::prefix('triage')->group(function () {
             Route::get('/queue',      [EmergencyTriageController::class, 'queue']);
             Route::get('/statistics', [EmergencyTriageController::class, 'statistics']);
@@ -822,7 +850,6 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('/{id}', [EmergencyTriageController::class, 'destroy'])->where('id', '[0-9]+');
         });
 
-        // Treatments
         Route::prefix('treatments')->group(function () {
             Route::get('/by-registration/{regId}', [EmergencyTreatmentController::class, 'byRegistration'])
                 ->where('regId', '[0-9]+');
@@ -833,7 +860,6 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('/{id}', [EmergencyTreatmentController::class, 'destroy'])->where('id', '[0-9]+');
         });
 
-        // Vitals
         Route::prefix('vitals')->group(function () {
             Route::get('/by-registration/{regId}', [EmergencyVitalController::class, 'byRegistration'])
                 ->where('regId', '[0-9]+');
@@ -844,14 +870,12 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('/{id}', [EmergencyVitalController::class, 'destroy'])->where('id', '[0-9]+');
         });
 
-        // Hospital Settings (زیرمجموعه emergency)
         Route::prefix('hospital-settings')->group(function () {
             Route::get('/status', [HospitalSettingController::class, 'status']);
             Route::get('/', [HospitalSettingController::class, 'show']);
             Route::post('/', [HospitalSettingController::class, 'store']);
         });
 
-        // Main Emergency Cases
         Route::get('/statistics', [EmergencyController::class, 'statistics']);
         Route::get('/active',     [EmergencyController::class, 'active']);
         Route::post('/admit',     [EmergencyController::class, 'admitNew']);
