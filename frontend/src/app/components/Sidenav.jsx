@@ -27,6 +27,7 @@ import {
 import ExpandLess from "@mui/icons-material/ExpandLess";
 import ExpandMore from "@mui/icons-material/ExpandMore";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import DashboardIcon from "@mui/icons-material/Dashboard";
 
 import { useTranslation } from "react-i18next";
 
@@ -254,8 +255,6 @@ const getItemUniqueKey = (item) => {
 // MODULE PATH MAPPING
 // =====================================================
 
-// اتصال مسیرهای منو به کلیدهای modules.js
-
 const MODULE_PATH_MAP = {
   dashboard: "dashboard",
   notifications: "notifications",
@@ -381,7 +380,6 @@ const MODULE_PATH_MAP = {
 const getModuleKeyFromItem = (item) => {
   if (!item) return null;
 
-  // اولویت اول: کلید صریح ماژول
   const explicitKey =
     item.moduleKey ||
     item.module_key ||
@@ -395,7 +393,6 @@ const getModuleKeyFromItem = (item) => {
     );
   }
 
-  // اولویت دوم: تشخیص از روی مسیر
   if (!item.path || typeof item.path !== "string") {
     return null;
   }
@@ -405,7 +402,6 @@ const getModuleKeyFromItem = (item) => {
     .split("/")
     .filter(Boolean);
 
-  // مسیرهای پروفایل شخصی به ماژول users وابسته نیستند.
   if (
     segments.includes("profile") ||
     segments.includes("user-profile")
@@ -413,7 +409,6 @@ const getModuleKeyFromItem = (item) => {
     return null;
   }
 
-  // مسیرهای گزارش‌ها
   if (segments.includes("reports")) {
     if (
       segments.some((segment) =>
@@ -438,7 +433,6 @@ const getModuleKeyFromItem = (item) => {
     return "reports-hospital";
   }
 
-  // مسیرهای معمولی
   for (const segment of segments) {
     if (
       segment === "material" ||
@@ -463,8 +457,6 @@ const getModuleKeyFromItem = (item) => {
 const isModuleEnabled = (item, enabledModules) => {
   const moduleKey = getModuleKeyFromItem(item);
 
-  // اگر کلید ماژول قابل تشخیص نباشد،
-  // آیتم را حذف نمی‌کنیم تا مسیرهای موجود آسیب نبینند.
   if (!moduleKey) return true;
 
   return enabledModules.has(moduleKey);
@@ -481,20 +473,16 @@ function filterNavByModules(items, enabledModules) {
     .map((item) => {
       if (!item) return null;
 
-      // آیتم‌های دارای زیرمجموعه
       if (Array.isArray(item.children)) {
         const filteredChildren = filterNavByModules(
           item.children,
           enabledModules
         );
 
-        // اگر گروه خالی شد، آن را حذف می‌کنیم.
         if (filteredChildren.length === 0 && !item.path) {
           return null;
         }
 
-        // اگر خود گروه به ماژول مشخصی تعلق دارد
-        // و آن ماژول غیرفعال است، گروه حذف می‌شود.
         if (!isModuleEnabled(item, enabledModules)) {
           return null;
         }
@@ -505,7 +493,6 @@ function filterNavByModules(items, enabledModules) {
         };
       }
 
-      // آیتم‌های بدون زیرمجموعه
       if (!isModuleEnabled(item, enabledModules)) {
         return null;
       }
@@ -593,6 +580,50 @@ function findAncestorKeys(items, targetPath, parents = []) {
 }
 
 // =====================================================
+// HELPER: CHECK IF ITEM CONTAINS PATH OR KEY
+// =====================================================
+
+function itemContainsTarget(item, targetPath, targetKey) {
+  if (!item) return false;
+
+  const itemKey = getItemUniqueKey(item);
+  if (targetKey && itemKey === targetKey) {
+    return true;
+  }
+
+  const cleanTarget = normalizePath(targetPath);
+  if (item.path) {
+    const cleanItemPath = normalizePath(item.path);
+    if (
+      cleanItemPath === cleanTarget ||
+      cleanTarget.startsWith(cleanItemPath + "/")
+    ) {
+      return true;
+    }
+  }
+
+  if (Array.isArray(item.children)) {
+    return item.children.some((child) =>
+      itemContainsTarget(child, targetPath, targetKey)
+    );
+  }
+
+  return false;
+}
+
+const isMainPageItem = (item) => {
+  if (!item) return false;
+  if (item.isMainPage || item.sidebarOnly) return true;
+  if (!item.path) return false;
+  const p = normalizePath(item.path);
+  return (
+    p === "/dashboard/default" ||
+    p === "/navigation-hub" ||
+    p === "/"
+  );
+};
+
+// =====================================================
 // GET RELATIVE NODE CENTER
 // =====================================================
 
@@ -651,7 +682,7 @@ function NavItem({
       }));
 
       if (onGroupToggle) {
-        onGroupToggle(clickedEl, key, nextState);
+        onGroupToggle(clickedEl, key, nextState, item);
       }
     } else if (item.path) {
       onLeafClick(item, clickedEl);
@@ -843,7 +874,6 @@ function resolveSyncTarget(container, rawPathOrKey) {
     }
   };
 
-  // تطبیق مستقیم گروه
   if (rawPathOrKey.startsWith("GROUP:")) {
     const byKey = queryByAttr(
       "data-nav-key",
@@ -860,7 +890,6 @@ function resolveSyncTarget(container, rawPathOrKey) {
 
   const path = normalizePath(rawPathOrKey);
 
-  // تطبیق دقیق
   const exact = queryByAttr("data-nav-path", path);
 
   if (exact) {
@@ -870,7 +899,6 @@ function resolveSyncTarget(container, rawPathOrKey) {
     };
   }
 
-  // تطبیق والد منطقی
   const parentPath = getLogicalParentPath(path);
 
   if (parentPath) {
@@ -887,7 +915,6 @@ function resolveSyncTarget(container, rawPathOrKey) {
     }
   }
 
-  // تطبیق پیشوندی
   const allNodes = Array.from(
     container.querySelectorAll("[data-nav-path]")
   );
@@ -933,7 +960,6 @@ export default function Sidenav({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // ✅ برند شفاخانه از AuthContext
   const {
     user,
     enabledModules,
@@ -945,6 +971,7 @@ export default function Sidenav({ children }) {
   const {
     navigationsData,
     groupStack,
+    resetToRoot,
   } = useNavigation();
 
   const {
@@ -961,6 +988,7 @@ export default function Sidenav({ children }) {
   const [isSwinging, setIsSwinging] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [litKey, setLitKey] = useState(null);
+  const [focusedRootKey, setFocusedRootKey] = useState(null);
 
   const swingTimeout = useRef(null);
 
@@ -1247,27 +1275,6 @@ export default function Sidenav({ children }) {
   };
 
   // ===================================================
-  // GROUP TOGGLE
-  // ===================================================
-
-  const handleGroupToggle = useCallback(
-    (clickedEl, key) => {
-      activeSyncTargetRef.current = key;
-
-      setLitKey(key);
-
-      if (clickedEl) {
-        moveLanternToNode(
-          clickedEl,
-          key,
-          true
-        );
-      }
-    },
-    [moveLanternToNode]
-  );
-
-  // ===================================================
   // USER ROLES
   // ===================================================
 
@@ -1349,7 +1356,6 @@ export default function Sidenav({ children }) {
   // ===================================================
 
   const filteredNavigations = useMemo(() => {
-    // تا پیش از تکمیل Setup، فیلتر ماژول‌ها اجرا نمی‌شود.
     if (!setupCompleted) {
       return roleFilteredNavigations;
     }
@@ -1365,6 +1371,108 @@ export default function Sidenav({ children }) {
   ]);
 
   // ===================================================
+  // SCOPED NAVIGATION (ONLY MAIN PAGE + ACTIVE MODULE)
+  // ===================================================
+
+  const currentPath = normalizePath(location.pathname);
+
+  const isOnMainPage =
+    currentPath === "/dashboard/default" ||
+    currentPath === "/navigation-hub" ||
+    currentPath === "/";
+
+  const mainPageItem = useMemo(() => {
+    const found = filteredNavigations.find(isMainPageItem);
+    if (found) return found;
+
+    return {
+      name: "dashboard",
+      path: "/dashboard/default",
+      icon: <DashboardIcon />,
+      isMainPage: true,
+    };
+  }, [filteredNavigations]);
+
+  const displayedNavigations = useMemo(() => {
+    const activeGroup =
+      Array.isArray(groupStack) && groupStack.length > 0
+        ? groupStack[0]
+        : null;
+
+    // اگر در صفحه اصلی هستیم و هیچ گروه یا مادیولی انتخاب نشده → نمایش همه مادیول‌ها
+    if (isOnMainPage && !activeGroup && !focusedRootKey) {
+      return filteredNavigations;
+    }
+
+    const parentPath = getLogicalParentPath(currentPath);
+    const activeGroupKey = activeGroup
+      ? getItemUniqueKey(activeGroup)
+      : focusedRootKey;
+
+    // پیدا کردن مادیول اصلی مرتبط با مسیر فعلی یا گروه انتخاب‌شده
+    const matchedRootModule = filteredNavigations.find((item) => {
+      if (isMainPageItem(item)) return false;
+      if (item.type === "label" || item.label) return false;
+
+      if (focusedRootKey && getItemUniqueKey(item) === focusedRootKey) {
+        return true;
+      }
+
+      return (
+        itemContainsTarget(item, currentPath, activeGroupKey) ||
+        (parentPath &&
+          itemContainsTarget(item, parentPath, activeGroupKey))
+      );
+    });
+
+    if (matchedRootModule) {
+      return [mainPageItem, matchedRootModule];
+    }
+
+    return filteredNavigations;
+  }, [
+    filteredNavigations,
+    isOnMainPage,
+    groupStack,
+    focusedRootKey,
+    currentPath,
+    mainPageItem,
+  ]);
+
+  // ===================================================
+  // GROUP TOGGLE
+  // ===================================================
+
+  const handleGroupToggle = useCallback(
+    (clickedEl, key) => {
+      activeSyncTargetRef.current = key;
+      setLitKey(key);
+
+      // پیدا کردن ریشه اصلی این گروه برای مخفی کردن بقیه مادیول‌ها
+      const rootItem = filteredNavigations.find(
+        (item) =>
+          !isMainPageItem(item) &&
+          item.type !== "label" &&
+          !item.label &&
+          itemContainsTarget(item, "", key)
+      );
+
+      if (rootItem) {
+        setFocusedRootKey(getItemUniqueKey(rootItem));
+      }
+
+      if (clickedEl) {
+        moveLanternToNode(
+          clickedEl,
+          key,
+          true
+        );
+      }
+    },
+    [filteredNavigations, moveLanternToNode]
+  );
+
+  // ===================================================
   // LEAF CLICK
   // ===================================================
 
@@ -1375,8 +1483,27 @@ export default function Sidenav({ children }) {
       const key = getItemUniqueKey(item);
 
       activeSyncTargetRef.current = key;
-
       setLitKey(key);
+
+      // اگر روی «صفحه اصلی» کلیک شد → بازگردانی همه بخش‌ها در سایدبار
+      if (isMainPageItem(item)) {
+        setFocusedRootKey(null);
+        setOpenMap({});
+        if (typeof resetToRoot === "function") {
+          resetToRoot();
+        }
+      } else {
+        const rootItem = filteredNavigations.find(
+          (navItem) =>
+            !isMainPageItem(navItem) &&
+            navItem.type !== "label" &&
+            !navItem.label &&
+            itemContainsTarget(navItem, item.path, key)
+        );
+        if (rootItem) {
+          setFocusedRootKey(getItemUniqueKey(rootItem));
+        }
+      }
 
       if (clickedEl) {
         moveLanternToNode(
@@ -1394,9 +1521,11 @@ export default function Sidenav({ children }) {
       }
     },
     [
+      filteredNavigations,
       location.pathname,
       moveLanternToNode,
       navigate,
+      resetToRoot,
     ]
   );
 
@@ -1405,37 +1534,47 @@ export default function Sidenav({ children }) {
   // ===================================================
 
   useEffect(() => {
-    const currentPath = normalizePath(
+    const cleanPath = normalizePath(
       location.pathname
     );
 
-    const directMatch = resolveSyncTarget(
-      contentRef.current,
-      currentPath
-    );
-
-    const targetPathForAncestors =
-      directMatch.targetNode?.getAttribute(
-        "data-nav-path"
-      ) ||
-      getLogicalParentPath(currentPath) ||
-      currentPath;
-
-    const pathAncestors =
-      findAncestorKeys(
-        filteredNavigations,
-        currentPath
-      ) ||
-      findAncestorKeys(
-        filteredNavigations,
-        targetPathForAncestors
-      );
+    const isHubOrDashboard =
+      cleanPath === "/dashboard/default" ||
+      cleanPath === "/navigation-hub" ||
+      cleanPath === "/";
 
     const stackKeys = Array.isArray(groupStack)
       ? groupStack
           .map((group) => getItemUniqueKey(group))
           .filter(Boolean)
       : [];
+
+    // وقتی به صفحه اصلی برمی‌گردیم و گروهی در پشته نیست، همه مادیول‌ها فعال شوند
+    if (isHubOrDashboard && stackKeys.length === 0) {
+      setFocusedRootKey(null);
+    }
+
+    const directMatch = resolveSyncTarget(
+      contentRef.current,
+      cleanPath
+    );
+
+    const targetPathForAncestors =
+      directMatch.targetNode?.getAttribute(
+        "data-nav-path"
+      ) ||
+      getLogicalParentPath(cleanPath) ||
+      cleanPath;
+
+    const pathAncestors =
+      findAncestorKeys(
+        displayedNavigations,
+        cleanPath
+      ) ||
+      findAncestorKeys(
+        displayedNavigations,
+        targetPathForAncestors
+      );
 
     const allKeysToOpen = new Set([
       ...(pathAncestors || []),
@@ -1459,14 +1598,10 @@ export default function Sidenav({ children }) {
       });
     }
 
-    const isHubOrDashboard =
-      currentPath === "/navigation-hub" ||
-      currentPath === "/dashboard/default";
-
     const desiredTarget =
       isHubOrDashboard && stackKeys.length > 0
         ? stackKeys[stackKeys.length - 1]
-        : currentPath;
+        : cleanPath;
 
     activeSyncTargetRef.current = desiredTarget;
 
@@ -1498,7 +1633,7 @@ export default function Sidenav({ children }) {
   }, [
     location.pathname,
     groupStack,
-    filteredNavigations,
+    displayedNavigations,
     moveLanternToNode,
   ]);
 
@@ -1570,7 +1705,7 @@ export default function Sidenav({ children }) {
         color: "#ffffff",
       }}
     >
-      {/* ✅ برند شفاخانه — بالای سایدبار */}
+      {/* برند شفاخانه — بالای سایدبار */}
       {(hospitalName || hospitalLogo) && (
         <Box
           sx={{
@@ -1747,7 +1882,7 @@ export default function Sidenav({ children }) {
             component="nav"
             disablePadding
           >
-            {filteredNavigations.map((item, index) => (
+            {displayedNavigations.map((item, index) => (
               <NavItem
                 key={
                   getItemUniqueKey(item) ||

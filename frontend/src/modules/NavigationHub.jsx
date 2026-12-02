@@ -60,9 +60,32 @@ const normalizeRole = (role) => {
   return String(role).trim().toLowerCase();
 };
 
+const normalizePath = (path) => {
+  if (!path) return "";
+  return String(path).replace(/\/+$/, "") || "/";
+};
+
+// حذف آیتم صفحه اصلی و آیتم‌های مخصوص سایدبار از وسط صفحه
+const isHiddenInCenterHub = (item) => {
+  if (!item) return true;
+  if (item.hideInHub || item.sidebarOnly || item.isMainPage) return true;
+  if (item.path) {
+    const cleanPath = normalizePath(item.path);
+    if (
+      cleanPath === "/dashboard/default" ||
+      cleanPath === "/navigation-hub" ||
+      cleanPath === "/"
+    ) {
+      return true;
+    }
+  }
+  return false;
+};
+
 // فیلتر آیتم‌های واقعی (نه label و نه parent خالی)
 const isRenderable = (item) => {
   if (!item || item.type === "label") return false;
+  if (isHiddenInCenterHub(item)) return false;
   return Boolean(item.path) || (Array.isArray(item.children) && item.children.length > 0);
 };
 
@@ -126,6 +149,9 @@ export default function NavigationHub() {
 
       for (const item of items) {
         if (!item) continue;
+
+        // آیتم‌های مخصوص سایدبار در مرکز صفحه ساخته نشوند
+        if (isHiddenInCenterHub(item)) continue;
 
         // labelها را رد نمی‌کنیم؛ اما فقط اگر فرزند قابل نمایش داشته باشند حفظ می‌شوند
         const translated = {

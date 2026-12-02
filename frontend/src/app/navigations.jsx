@@ -69,6 +69,9 @@ const navigations = [
     name: "dashboard",
     path: "/dashboard/default",
     icon: <DashboardIcon />,
+    hideInHub: true,
+    sidebarOnly: true,
+    isMainPage: true,
   },
   {
     label: "pages",
