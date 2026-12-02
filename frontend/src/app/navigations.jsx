@@ -26,7 +26,6 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import SettingsIcon from "@mui/icons-material/Settings";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
-import GroupsIcon from "@mui/icons-material/Groups";
 
 // ============================================================
 // ✅ رول‌ها (هماهنگ با materialRoutes.js)
@@ -88,73 +87,72 @@ const navigations = [
     ],
   },
   {
-    label: "کاربران",
+    label: "users_section",
     type: "label",
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN],
   },
   {
-    name: "مدیریت کاربران",
+    name: "user_management",
     icon: <PeopleIcon />,
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN],
     children: [
-      { name: "مدیریت کاربران", path: "/material/users", icon: <PeopleIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] },
-      { name: "مدیریت رول‌ها و پرمیشن‌ها", path: "/material/users/roles-permissions", icon: <PeopleIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] },
+      { name: "user_management", path: "/material/users", icon: <PeopleIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] },
+      { name: "roles_permissions_management", path: "/material/users/roles-permissions", icon: <PeopleIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] },
     ],
   },
   {
-    label: "ثبت نام",
+    label: "registration_section",
     type: "label",
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.RECEPTIONIST],
   },
   {
-    name: "ثبت نام",
+    name: "registration_menu",
     icon: <AppRegistrationIcon />,
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.RECEPTIONIST],
     children: [
       { name: "RegistationForm", path: "/material/registrations", icon: <AppRegistrationIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.RECEPTIONIST] },
     ],
   },
-
   {
-    label: "لابراتوار",
+    label: "laboratory_section",
     type: "label",
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.LAB_TECH],
   },
   {
-    name: "🧪 لابراتوار",
+    name: "laboratory_menu",
     icon: <ScienceIcon />,
     path: "/material/laboratory/hematology",
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.LAB_TECH],
   },
   {
-    label: "رادیولوژی",
+    label: "radiology_section",
     type: "label",
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.RADIOLOGIST],
   },
   {
-    name: "📷 رادیولوژی",
+    name: "radiology_menu",
     icon: <RadioIcon />,
     path: "/material/radiology",
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.RADIOLOGIST],
   },
   {
-    label: "دواخانه",
+    label: "pharmacy_section",
     type: "label",
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.PHARMACIST],
   },
   {
-    name: "💊 دواخانه",
+    name: "pharmacy_menu",
     icon: <LocalPharmacyIcon />,
     path: "/material/pharmacy",
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.PHARMACIST],
   },
   {
-    label: "مدیریت مالی",
+    label: "finance_section",
     type: "label",
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT],
   },
   {
-    name: "مدیریت مالی",
+    name: "finance_management",
     icon: <PaymentIcon />,
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT],
     children: [
@@ -165,67 +163,67 @@ const navigations = [
     ],
   },
   {
-    label: "مدیریت معاشات",
+    label: "payroll_section",
     type: "label",
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT],
   },
   {
-    name: "💰 مدیریت معاشات",
+    name: "payroll_management",
     icon: <PaymentsIcon />,
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT],
     children: [
-      { name: "داشبورد معاشات", path: "/material/payroll", icon: <DashboardIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
-      { name: "تعیین معاشات کارمندان", path: "/material/payroll/employees", icon: <PeopleAltIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
-      { name: "پرداخت معاشات کارمندان", path: "/material/payroll/payment", icon: <AttachMoneyIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
-      { name: "مساعده معاشات", path: "/material/payroll/advances", icon: <AttachMoneyIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
-      { name: "گزارش معاشات", path: "/material/payroll/reports", icon: <ReceiptLongIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
-      { name: "تنظیمات معاشات", path: "/material/payroll/settings", icon: <SettingsIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] },
+      { name: "payroll_dashboard", path: "/material/payroll", icon: <DashboardIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
+      { name: "employee_salaries", path: "/material/payroll/employees", icon: <PeopleAltIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
+      { name: "pay_salaries", path: "/material/payroll/payment", icon: <AttachMoneyIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
+      { name: "salary_advances", path: "/material/payroll/advances", icon: <AttachMoneyIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
+      { name: "payroll_reports", path: "/material/payroll/reports", icon: <ReceiptLongIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
+      { name: "payroll_settings", path: "/material/payroll/settings", icon: <SettingsIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] },
     ],
   },
   {
-    label: "تنظیمات",
+    label: "settings_section",
     type: "label",
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN],
   },
   {
-    name: "تنظیمات",
+    name: "settings",
     icon: <CategoryIcon />,
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN],
     children: [
       { name: "addmedication", path: "/material/addinformation", icon: <VaccinesIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] },
       { name: "addcatagory", path: "/material/addcatagory", icon: <CategoryIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] },
-      { name: "مدیریت بخش‌ها", path: "/material/departments", icon: <BusinessIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] },
+      { name: "department_management", path: "/material/departments", icon: <BusinessIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] },
       { name: "logs", path: "/material/logs", icon: <DescriptionIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] },
     ],
   },
   {
-    label: "مدیریت سیستم",
+    label: "system_management_section",
     type: "label",
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT],
   },
   {
-    name: "مدیریت سیستم",
+    name: "system_management",
     icon: <DashboardIcon />,
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT],
     children: [
       {
-        name: "مدیریت استاک",
+        name: "stock_management",
         icon: <InventoryIcon />,
         roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.PHARMACIST],
         children: [
-          { name: "لیست موجودی", path: "/material/stock", icon: <InventoryIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.PHARMACIST] },
+          { name: "stock_list", path: "/material/stock", icon: <InventoryIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.PHARMACIST] },
         ],
       },
       {
-        name: "مدیریت حساب‌ها",
+        name: "account_management",
         icon: <AccountBalanceWalletIcon />,
         roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT],
         children: [
-          { name: "حساب‌ها", path: "/material/accounts", icon: <AccountBalanceWalletIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
+          { name: "accounts_list", path: "/material/accounts", icon: <AccountBalanceWalletIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
         ],
       },
       {
-        name: "گزارش ها",
+        name: "reports_menu",
         icon: <AssessmentIcon />,
         roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT, ROLES.DOCTOR],
         children: [
@@ -233,13 +231,13 @@ const navigations = [
           { name: "AccountSummaryPage", path: "/material/reports/account-summary", icon: <AccountBalanceIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
           { name: "MedicationStockTable", path: "/material/reports/medication-stock/table", icon: <BarChartIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.PHARMACIST] },
           { name: "SalesTable", path: "/material/reports/sales/table", icon: <BarChartIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
-          { name: "گزارش روزانه (جدول)", path: "/material/reports/dashboard/daily-table", icon: <BarChartIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
+          { name: "daily_report_table", path: "/material/reports/dashboard/daily-table", icon: <BarChartIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
           {
-            name: "گزارشات مالی",
+            name: "financial_reports",
             icon: <BarChartIcon />,
             roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT],
             children: [
-              { name: "فواید (جدول)", path: "/reports/benefits", roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
+              { name: "benefits_table", path: "/reports/benefits", roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
             ],
           },
         ],
@@ -249,8 +247,8 @@ const navigations = [
         icon: <BarChartIcon />,
         roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT],
         children: [
-          { name: "فواید (گراف)", path: "/reports/benefits-chart", icon: <BarChartIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
-          { name: "گزارش روزانه (چارت)", path: "/material/reports/dashboard/daily-chart", icon: <BarChartIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
+          { name: "benefits_chart_menu", path: "/reports/benefits-chart", icon: <BarChartIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
+          { name: "daily_report_chart", path: "/material/reports/dashboard/daily-chart", icon: <BarChartIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
           { name: "SalesChart", path: "/material/reports/sales/chart", icon: <BarChartIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT] },
           { name: "MedicationStockChart", path: "/material/reports/medication-stock/chart", icon: <BarChartIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.PHARMACIST] },
         ],
@@ -258,16 +256,16 @@ const navigations = [
     ],
   },
   {
-    label: "معالجه",
+    label: "treatment_section",
     type: "label",
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.DOCTOR],
   },
   {
-    name: "معالجه",
+    name: "treatment_menu",
     icon: <LocalHospitalIcon />,
     roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.DOCTOR],
     children: [
-      { name: "معالجه داکتر", path: "/material/examinations", icon: <LocalHospitalIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.DOCTOR] },
+      { name: "doctor_treatment", path: "/material/examinations", icon: <LocalHospitalIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.DOCTOR] },
     ],
   },
   {
