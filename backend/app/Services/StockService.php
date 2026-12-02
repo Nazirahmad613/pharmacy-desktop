@@ -483,16 +483,30 @@ class StockService
 
 
     // ============================================================
-    // برگرداندن موجودی (بر اساس پارامترهای بچ - سازگاری قدیمی)
+    // برگرداندن موجودی (پشتیبانی از ۴ پارامتر فروش و ۶ پارامتر بچ)
     // ============================================================
     public static function reverseDecrease(
         $medId,
         $supplierId,
-        $expDate,
-        $quantity,
-        $type = null,
-        $batchNumber = null
+        $arg3,
+        $arg4 = null,
+        $arg5 = null,
+        $arg6 = null
     ) {
+        // تشخیص امضای ۴ پارامتری ($medId, $supplierId, $quantity, $type)
+        // در برابر ۶ پارامتری ($medId, $supplierId, $expDate, $quantity, $type, $batchNumber)
+        if (is_numeric($arg3) && !is_numeric($arg4)) {
+            $quantity    = (int) $arg3;
+            $type        = $arg4;
+            $expDate     = null;
+            $batchNumber = null;
+        } else {
+            $expDate     = $arg3;
+            $quantity    = (int) $arg4;
+            $type        = $arg5;
+            $batchNumber = $arg6;
+        }
+
         if ($quantity <= 0) {
             return false;
         }
@@ -505,9 +519,28 @@ class StockService
             $medId, $supplierId, $normalizedExpDate, $quantity,
             $normalizedType, $normalizedBatch
         ) {
-            $stock = self::baseUniqueQuery(
-                $medId, $supplierId, $normalizedExpDate, $normalizedType
-            )->lockForUpdate()->first();
+            // ۱. اگر تاریخ انقضا مشخص باشد، دقیقاً همان بچ را به‌روز کن
+            if ($normalizedExpDate !== null) {
+                $stock = self::baseUniqueQuery(
+                    $medId, $supplierId, $normalizedExpDate, $normalizedType
+                )->lockForUpdate()->first();
+            } else {
+                // ۲. در حالت فراخوانی از فروش (بدون exp_date)، نزدیک‌ترین بچ موجود را پیدا کن
+                $query = Stock::where('med_id', $medId)
+                    ->where('supplier_id', $supplierId);
+
+                if ($normalizedType === null) {
+                    $query->whereNull('type');
+                } else {
+                    $query->where('type', $normalizedType);
+                }
+
+                $stock = $query
+                    ->orderBy('exp_date', 'asc')
+                    ->orderBy('stock_id', 'asc')
+                    ->lockForUpdate()
+                    ->first();
+            }
 
             if ($stock) {
                 $stock->increment('quantity', $quantity);
@@ -521,7 +554,7 @@ class StockService
                     'med_id'       => $medId,
                     'supplier_id'  => $supplierId,
                     'batch_number' => $normalizedBatch,
-                    'exp_date'     => $normalizedExpDate,
+                    'exp_date'     => $stock->exp_date,
                     'type'         => $normalizedType,
                     'quantity'     => $quantity,
                 ]);
@@ -529,11 +562,14 @@ class StockService
                 return true;
             }
 
+            // ۳. اگر هیچ ردیفی در جدول stock پیدا نشد، با یک exp_date معتبر ایجاد کن
+            $fallbackExpDate = $normalizedExpDate ?? now()->addYear()->format('Y-m-d');
+
             try {
                 Stock::create([
                     'med_id'       => $medId,
                     'supplier_id'  => $supplierId,
-                    'exp_date'     => $normalizedExpDate,
+                    'exp_date'     => $fallbackExpDate,
                     'quantity'     => $quantity,
                     'type'         => $normalizedType,
                     'batch_number' => $normalizedBatch,
@@ -543,14 +579,14 @@ class StockService
                     'med_id'       => $medId,
                     'supplier_id'  => $supplierId,
                     'batch_number' => $normalizedBatch,
-                    'exp_date'     => $normalizedExpDate,
+                    'exp_date'     => $fallbackExpDate,
                     'type'         => $normalizedType,
                     'quantity'     => $quantity,
                 ]);
             } catch (QueryException $e) {
                 if (self::isUniqueViolation($e)) {
                     $existing = self::baseUniqueQuery(
-                        $medId, $supplierId, $normalizedExpDate, $normalizedType
+                        $medId, $supplierId, $fallbackExpDate, $normalizedType
                     )->lockForUpdate()->first();
 
                     if ($existing) {

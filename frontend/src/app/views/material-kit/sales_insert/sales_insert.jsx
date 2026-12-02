@@ -24,9 +24,12 @@ export default function SaleForm() {
   const [saleDate, setSaleDate] = useState("");
   const [categories, setCategories] = useState([]);
   const [medications, setMedications] = useState([]);
+
+  // ✅ حالا از accounts می‌آیند
   const [allSuppliers, setAllSuppliers] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [customers, setCustomers] = useState([]);
+
   const [salesList, setSalesList] = useState([]);
 
   const [discount, setDiscount] = useState(0);
@@ -37,12 +40,11 @@ export default function SaleForm() {
   const [paymentStatus, setPaymentStatus] = useState("پرداخت نشده");
   const [printSale, setPrintSale] = useState(null);
 
-  // ✅ State برای بررسی موجودی
-  const [stockAvailability, setStockAvailability] = useState({ 
-    available: false, 
-    totalStock: 0, 
+  const [stockAvailability, setStockAvailability] = useState({
+    available: false,
+    totalStock: 0,
     message: "",
-    checking: false 
+    checking: false,
   });
 
   const [formItem, setFormItem] = useState({
@@ -59,17 +61,21 @@ export default function SaleForm() {
   const [saleItems, setSaleItems] = useState([]);
   const [customerNID, setCustomerNID] = useState("");
 
+  // ✅ اطلاعات کامل مشتری انتخاب‌شده
+  const [selectedCustomerInfo, setSelectedCustomerInfo] = useState(null);
+
   // pagination
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 4;
   const indexOfLast = currentPage * itemsPerPage;
   const indexOfFirst = indexOfLast - itemsPerPage;
   const currentSales = salesList.slice(indexOfFirst, indexOfLast);
-  const totalPages = Math.ceil(salesList.length / itemsPerPage);
+  const totalPages = Math.ceil(salesList.length / itemsPerPage) || 1;
 
   // ==================== بارگذاری اولیه ====================
   useEffect(() => {
     loadSales();
+    loadAccounts();
   }, []);
 
   const loadSales = async () => {
@@ -79,6 +85,43 @@ export default function SaleForm() {
     } catch (err) {
       console.error(err);
       toast.error("خطا در دریافت لیست فروش");
+    }
+  };
+
+  /**
+   * ✅ دریافت مشتریان و تأمین‌کنندگان از جدول accounts
+   * - مشتری: account_type = receivable (مطالبات) یا customers / corporate_customers
+   * - تأمین‌کننده: account_type = payable (بدهی‌ها)
+   */
+  const loadAccounts = async () => {
+    try {
+      // مشتریان — حساب‌های دریافتنی
+      const custRes = await api.get("/accounts", {
+        params: { account_type: "receivable", per_page: 1000 },
+      });
+      const custPayload = custRes.data?.data;
+      const custList = Array.isArray(custPayload)
+        ? custPayload
+        : Array.isArray(custPayload?.data)
+        ? custPayload.data
+        : [];
+      setCustomers(custList);
+
+      // تأمین‌کنندگان — حساب‌های پرداختنی
+      const supRes = await api.get("/accounts", {
+        params: { account_type: "payable", per_page: 1000 },
+      });
+      const supPayload = supRes.data?.data;
+      const supList = Array.isArray(supPayload)
+        ? supPayload
+        : Array.isArray(supPayload?.data)
+        ? supPayload.data
+        : [];
+      setAllSuppliers(supList);
+      setSuppliers(supList);
+    } catch (err) {
+      console.error("Error loading accounts:", err);
+      toast.error("خطا در دریافت لیست حسابات");
     }
   };
 
@@ -100,74 +143,76 @@ export default function SaleForm() {
     else setPaymentStatus("پرداخت کامل شده");
   }, [netSales, totalPaid]);
 
-  // دریافت لیست کتگوری‌ها، داروها، ثبت‌نام‌ها
+  // دریافت کتگوری‌ها و داروها
   useEffect(() => {
-    api.get("/categories").then(res => setCategories(res.data.data ?? res.data));
-    api.get("/medications").then(res => setMedications(res.data.data ?? res.data));
-    
-    api.get("/registrations").then(res => {
-      const data = res.data.data ?? res.data ?? [];
-      const supplierList = data.filter(r => r.reg_type === "supplier");
-      const customerList = data.filter(r => r.reg_type === "customer");
-      
-      setAllSuppliers(supplierList);
-      setSuppliers(supplierList);
-      setCustomers(customerList);
-    }).catch(err => {
-      console.error("Error loading registrations:", err);
-      toast.error("خطا در دریافت لیست ثبت‌نام‌ها");
-    });
+    api
+      .get("/categories")
+      .then((res) => setCategories(res.data.data ?? res.data ?? []))
+      .catch((err) => console.error("Error categories:", err));
+
+    api
+      .get("/medications")
+      .then((res) => setMedications(res.data.data ?? res.data ?? []))
+      .catch((err) => console.error("Error medications:", err));
   }, [api]);
 
+  // ✅ وقتی مشتری تغییر کرد، اطلاعات کامل او را استخراج کن
   useEffect(() => {
     if (!formItem.cust_id) {
       setCustomerNID("");
+      setSelectedCustomerInfo(null);
       return;
     }
-    const cust = customers.find(c => Number(c.reg_id) === Number(formItem.cust_id));
-    if (cust && cust.tazkira_number) {
-      setCustomerNID(cust.tazkira_number);
+
+    const cust = customers.find(
+      (c) => Number(c.id) === Number(formItem.cust_id)
+    );
+
+    if (cust) {
+      setCustomerNID(cust.tazkira_number || "");
+      setSelectedCustomerInfo(cust);
     } else {
       setCustomerNID("");
-      if (cust) toast.warning("این مشتری شماره تذکره ثبت‌شده ندارد");
+      setSelectedCustomerInfo(null);
     }
   }, [formItem.cust_id, customers]);
 
   const filteredMedications = medications.filter(
-    m => Number(m.category_id) === Number(formItem.category_id)
+    (m) => Number(m.category_id) === Number(formItem.category_id)
   );
 
   const selectedMedication = medications.find(
-    m => Number(m.med_id) === Number(formItem.med_id)
+    (m) => Number(m.med_id) === Number(formItem.med_id)
   );
 
-  // فیلتر کردن حمایت‌کنندگان بر اساس supplier_id داروی انتخاب شده
+  // فیلتر تأمین‌کننده بر اساس دارو
   useEffect(() => {
     if (!selectedMedication) {
       setSuppliers(allSuppliers);
       return;
     }
-    
+
     const medSupplierId = selectedMedication.supplier_id;
-    
+
     if (!medSupplierId) {
       setSuppliers(allSuppliers);
       return;
     }
-    
+
     let filtered = [];
-    
+
     if (Array.isArray(medSupplierId)) {
-      filtered = allSuppliers.filter(s => 
-        medSupplierId.some(id => Number(id) === Number(s.reg_id))
+      filtered = allSuppliers.filter((s) =>
+        medSupplierId.some((id) => Number(id) === Number(s.id))
       );
     } else {
-      filtered = allSuppliers.filter(s => 
-        Number(medSupplierId) === Number(s.reg_id) ||
-        String(medSupplierId) === String(s.reg_id)
+      filtered = allSuppliers.filter(
+        (s) =>
+          Number(medSupplierId) === Number(s.id) ||
+          String(medSupplierId) === String(s.id)
       );
     }
-    
+
     if (filtered.length === 0) {
       setSuppliers(allSuppliers);
     } else {
@@ -175,35 +220,45 @@ export default function SaleForm() {
     }
   }, [selectedMedication, allSuppliers]);
 
-  // ✅ بررسی موجودی هنگام تغییر تعداد یا انتخاب حمایت‌کننده
+  // بررسی موجودی
   useEffect(() => {
     const checkStockAvailability = async () => {
-      if (!formItem.med_id || !formItem.supplier_id || !formItem.quantity || Number(formItem.quantity) <= 0) {
-        setStockAvailability({ available: false, totalStock: 0, message: "", checking: false });
+      if (
+        !formItem.med_id ||
+        !formItem.supplier_id ||
+        !formItem.quantity ||
+        Number(formItem.quantity) <= 0
+      ) {
+        setStockAvailability({
+          available: false,
+          totalStock: 0,
+          message: "",
+          checking: false,
+        });
         return;
       }
 
-      setStockAvailability(prev => ({ ...prev, checking: true }));
-      
+      setStockAvailability((prev) => ({ ...prev, checking: true }));
+
       try {
-         const response = await api.post("/sales/check-stock",  {
+        const response = await api.post("/sales/check-stock", {
           med_id: formItem.med_id,
           supplier_id: formItem.supplier_id,
           type: formItem.type || null,
-          quantity: Number(formItem.quantity)
+          quantity: Number(formItem.quantity),
         });
-        
+
         if (response.data.success) {
           const isAvailable = response.data.available;
           const totalStock = response.data.total_quantity || 0;
-          
+
           setStockAvailability({
             available: isAvailable,
             totalStock: totalStock,
-            message: isAvailable 
+            message: isAvailable
               ? `✅ موجودی کافی است (موجودی انبار: ${totalStock})`
               : `❌ موجودی کافی نیست! موجودی انبار: ${totalStock} - درخواستی: ${formItem.quantity}`,
-            checking: false
+            checking: false,
           });
         }
       } catch (error) {
@@ -212,17 +267,23 @@ export default function SaleForm() {
           available: false,
           totalStock: 0,
           message: "⚠️ خطا در بررسی موجودی",
-          checking: false
+          checking: false,
         });
       }
     };
-    
+
     const timer = setTimeout(() => {
       checkStockAvailability();
     }, 500);
-    
+
     return () => clearTimeout(timer);
-  }, [formItem.med_id, formItem.supplier_id, formItem.quantity, formItem.type, api]);
+  }, [
+    formItem.med_id,
+    formItem.supplier_id,
+    formItem.quantity,
+    formItem.type,
+    api,
+  ]);
 
   const handleChange = (field, value) => {
     let updated = { ...formItem, [field]: value };
@@ -230,20 +291,37 @@ export default function SaleForm() {
       updated.med_id = "";
       updated.supplier_id = "";
       updated.type = "";
-      setStockAvailability({ available: false, totalStock: 0, message: "", checking: false });
+      setStockAvailability({
+        available: false,
+        totalStock: 0,
+        message: "",
+        checking: false,
+      });
     }
     if (field === "med_id") {
-      const med = medications.find(m => Number(m.med_id) === Number(value));
+      const med = medications.find((m) => Number(m.med_id) === Number(value));
       updated.type = med?.type ?? "";
       updated.unit_sales = med?.unit_sales ?? "";
       updated.supplier_id = "";
-      setStockAvailability({ available: false, totalStock: 0, message: "", checking: false });
+      setStockAvailability({
+        available: false,
+        totalStock: 0,
+        message: "",
+        checking: false,
+      });
     }
     if (field === "supplier_id") {
-      setStockAvailability({ available: false, totalStock: 0, message: "", checking: false });
+      setStockAvailability({
+        available: false,
+        totalStock: 0,
+        message: "",
+        checking: false,
+      });
     }
     const qty = Number(field === "quantity" ? value : updated.quantity || 0);
-    const price = Number(field === "unit_sales" ? value : updated.unit_sales || 0);
+    const price = Number(
+      field === "unit_sales" ? value : updated.unit_sales || 0
+    );
     updated.total_sales = qty * price;
     setFormItem(updated);
   };
@@ -251,18 +329,17 @@ export default function SaleForm() {
   const handleKeyDown = (e) => {
     if (e.key !== "Enter") return;
     e.preventDefault();
-    
-    // ✅ بررسی موجودی قبل از افزودن
+
     if (!stockAvailability.available) {
       toast.error(`❌ موجودی کافی نیست! ${stockAvailability.message}`);
       return;
     }
-    
+
     if (!formItem.supplier_id) {
-      toast.error("❌ لطفاً حمایت‌کننده را انتخاب کنید");
+      toast.error("❌ لطفاً تأمین‌کننده را انتخاب کنید");
       return;
     }
-    
+
     if (
       !formItem.cust_id ||
       !formItem.category_id ||
@@ -273,11 +350,17 @@ export default function SaleForm() {
       toast.error("❌ لطفاً تمام فیلدها را درست پر کنید");
       return;
     }
-    
-    const med = medications.find(m => Number(m.med_id) === Number(formItem.med_id));
-    const cat = categories.find(c => Number(c.category_id) === Number(formItem.category_id));
-    const sup = allSuppliers.find(s => Number(s.reg_id) === Number(formItem.supplier_id));
-    
+
+    const med = medications.find(
+      (m) => Number(m.med_id) === Number(formItem.med_id)
+    );
+    const cat = categories.find(
+      (c) => Number(c.category_id) === Number(formItem.category_id)
+    );
+    const sup = allSuppliers.find(
+      (s) => Number(s.id) === Number(formItem.supplier_id)
+    );
+
     setSaleItems([
       ...saleItems,
       {
@@ -285,8 +368,8 @@ export default function SaleForm() {
         id: Date.now(),
         gen_name: med?.gen_name ?? "-",
         category_name: cat?.category_name ?? "-",
-        supplier_name: sup?.full_name ?? sup?.name ?? "-",
-      }
+        supplier_name: sup?.account_name ?? sup?.full_name ?? "-",
+      },
     ]);
     setFormItem({
       cust_id: formItem.cust_id,
@@ -298,11 +381,16 @@ export default function SaleForm() {
       unit_sales: "",
       total_sales: 0,
     });
-    setStockAvailability({ available: false, totalStock: 0, message: "", checking: false });
+    setStockAvailability({
+      available: false,
+      totalStock: 0,
+      message: "",
+      checking: false,
+    });
   };
 
   const handleRemoveItem = (id) => {
-    setSaleItems(saleItems.filter(item => item.id !== id));
+    setSaleItems(saleItems.filter((item) => item.id !== id));
   };
 
   const resetForm = () => {
@@ -322,11 +410,17 @@ export default function SaleForm() {
     setDiscount(0);
     setTotalPaid(0);
     setCustomerNID("");
+    setSelectedCustomerInfo(null);
     setTotalSale(0);
     setNetSales(0);
     setRemaining(0);
     setPaymentStatus("پرداخت نشده");
-    setStockAvailability({ available: false, totalStock: 0, message: "", checking: false });
+    setStockAvailability({
+      available: false,
+      totalStock: 0,
+      message: "",
+      checking: false,
+    });
   };
 
   const handleCancelEdit = () => {
@@ -349,7 +443,7 @@ export default function SaleForm() {
       tazkira_number: customerNID,
       discount,
       total_paid: totalPaid,
-      items: saleItems.map(item => ({
+      items: saleItems.map((item) => ({
         category_id: item.category_id,
         med_id: item.med_id,
         supplier_id: item.supplier_id,
@@ -368,7 +462,10 @@ export default function SaleForm() {
       setCurrentPage(1);
     } catch (err) {
       console.error(err);
-      const errorMsg = err.response?.data?.message || err.response?.data?.error || "خطا در ثبت فروش";
+      const errorMsg =
+        err.response?.data?.message ||
+        err.response?.data?.error ||
+        "خطا در ثبت فروش";
       toast.error(`❌ ${errorMsg}`);
     }
   };
@@ -414,7 +511,7 @@ export default function SaleForm() {
     if (sale.tazkira_number) {
       setCustomerNID(sale.tazkira_number);
     } else {
-      const cust = customers.find(c => Number(c.reg_id) === Number(sale.cust_id));
+      const cust = customers.find((c) => Number(c.id) === Number(sale.cust_id));
       setCustomerNID(cust?.tazkira_number ?? "");
     }
   };
@@ -431,7 +528,7 @@ export default function SaleForm() {
       tazkira_number: customerNID,
       discount,
       total_paid: totalPaid,
-      items: saleItems.map(item => ({
+      items: saleItems.map((item) => ({
         category_id: item.category_id,
         med_id: item.med_id,
         supplier_id: item.supplier_id,
@@ -449,7 +546,10 @@ export default function SaleForm() {
       setCurrentPage(1);
     } catch (err) {
       console.error(err);
-      const errorMsg = err.response?.data?.message || err.response?.data?.error || "خطا در بروزرسانی فروش";
+      const errorMsg =
+        err.response?.data?.message ||
+        err.response?.data?.error ||
+        "خطا در بروزرسانی فروش";
       toast.error(`❌ ${errorMsg}`);
     }
   };
@@ -484,13 +584,13 @@ export default function SaleForm() {
     setTimeout(() => handlePrint(), 200);
   };
 
-  const selectedCustomer = customers.find(
-    c => Number(c.reg_id) === Number(formItem.cust_id)
-  );
   const saleData = {
     sale_number: salesId ?? "-",
     date: saleDate || new Date().toLocaleDateString(),
-    customer: selectedCustomer?.full_name ?? "-",
+    customer:
+      selectedCustomerInfo?.account_name ??
+      selectedCustomerInfo?.full_name ??
+      "-",
     tazkira_number: customerNID,
     items: saleItems,
     totalSale,
@@ -503,7 +603,7 @@ export default function SaleForm() {
 
   return (
     <MainLayoutjur>
-      {/* اطلاعات فروش */}
+      {/* ==================== اطلاعات فروش ==================== */}
       <div className="form-container">
         <h2 style={{ textAlign: "center", marginBottom: "20px" }}>
           {editingId ? "ویرایش فروش" : "ثبت فروشات"}
@@ -511,30 +611,145 @@ export default function SaleForm() {
         <div className="form-grid">
           <div>
             <label>تاریخ فروش</label>
-            <input type="date" value={saleDate} onChange={e => setSaleDate(e.target.value)} />
+            <input
+              type="date"
+              value={saleDate}
+              onChange={(e) => setSaleDate(e.target.value)}
+            />
           </div>
+
+          {/* ✅ انتخاب مشتری از حسابات */}
           <div>
-            <label>مشتری</label>
-            <select value={formItem.cust_id} onChange={e => handleChange("cust_id", e.target.value)}>
+            <label>مشتری (از حسابات)</label>
+            <select
+              value={formItem.cust_id}
+              onChange={(e) => handleChange("cust_id", e.target.value)}
+            >
               <option value="">-- انتخاب مشتری --</option>
               {customers.map((c, index) => (
-                <option key={c.reg_id ?? `cust-${index}`} value={c.reg_id}>
-                  {c.full_name ?? c.name}
+                <option key={c.id ?? `cust-${index}`} value={c.id}>
+                  {c.account_code ? `${c.account_code} - ` : ""}
+                  {c.account_name ?? c.full_name ?? c.name}
                 </option>
               ))}
             </select>
+            {customers.length === 0 && (
+              <small style={{ color: "#dc2626" }}>
+                هیچ مشتری در حسابات یافت نشد
+              </small>
+            )}
           </div>
+
           <div>
             <label>شماره تذکره مشتری</label>
-            <input type="text" value={customerNID} readOnly placeholder="پس از انتخاب مشتری نمایش داده می‌شود" />
+            <input
+              type="text"
+              value={customerNID}
+              readOnly
+              placeholder="پس از انتخاب مشتری نمایش داده می‌شود"
+            />
           </div>
+
+          {/* ✅ نمایش اطلاعات کامل مشتری */}
+          {selectedCustomerInfo && (
+            <>
+              <div>
+                <label>کد حساب مشتری</label>
+                <input
+                  type="text"
+                  value={selectedCustomerInfo.account_code ?? "-"}
+                  readOnly
+                  style={{ fontFamily: "monospace" }}
+                />
+              </div>
+              <div>
+                <label>شماره تلفن</label>
+                <input
+                  type="text"
+                  value={selectedCustomerInfo.phone ?? "-"}
+                  readOnly
+                />
+              </div>
+              <div>
+                <label>شماره موبایل</label>
+                <input
+                  type="text"
+                  value={selectedCustomerInfo.mobile ?? "-"}
+                  readOnly
+                />
+              </div>
+              <div>
+                <label>ایمیل</label>
+                <input
+                  type="text"
+                  value={selectedCustomerInfo.email ?? "-"}
+                  readOnly
+                />
+              </div>
+              <div>
+                <label>ولایت</label>
+                <input
+                  type="text"
+                  value={selectedCustomerInfo.province ?? "-"}
+                  readOnly
+                />
+              </div>
+              <div>
+                <label>ولسوالی / ناحیه</label>
+                <input
+                  type="text"
+                  value={selectedCustomerInfo.district ?? "-"}
+                  readOnly
+                />
+              </div>
+              <div>
+                <label>آدرس</label>
+                <input
+                  type="text"
+                  value={selectedCustomerInfo.address ?? "-"}
+                  readOnly
+                />
+              </div>
+              <div>
+                <label>شماره مالیاتی</label>
+                <input
+                  type="text"
+                  value={selectedCustomerInfo.tax_number ?? "-"}
+                  readOnly
+                />
+              </div>
+              <div>
+                <label>واحد پول</label>
+                <input
+                  type="text"
+                  value={selectedCustomerInfo.currency ?? "AFN"}
+                  readOnly
+                />
+              </div>
+              <div>
+                <label>سقف اعتبار</label>
+                <input
+                  type="text"
+                  value={Number(
+                    selectedCustomerInfo.credit_limit ?? 0
+                  ).toLocaleString()}
+                  readOnly
+                />
+              </div>
+            </>
+          )}
+
           <div>
             <label>مجموع فروش</label>
             <input type="number" value={totalSale} readOnly />
           </div>
           <div>
             <label>تخفیف</label>
-            <input type="number" value={discount} onChange={e => setDiscount(Number(e.target.value))} />
+            <input
+              type="number"
+              value={discount}
+              onChange={(e) => setDiscount(Number(e.target.value))}
+            />
           </div>
           <div>
             <label>فروش خالص</label>
@@ -542,7 +757,11 @@ export default function SaleForm() {
           </div>
           <div>
             <label>پرداخت اولیه</label>
-            <input type="number" value={totalPaid} onChange={e => setTotalPaid(Number(e.target.value))} />
+            <input
+              type="number"
+              value={totalPaid}
+              onChange={(e) => setTotalPaid(Number(e.target.value))}
+            />
           </div>
           <div>
             <label>باقی‌مانده</label>
@@ -555,90 +774,129 @@ export default function SaleForm() {
         </div>
       </div>
 
-      {/* فرم آیتم‌ها */}
+      {/* ==================== فرم آیتم‌ها ==================== */}
       <div className="form-container">
         <h3>افزودن آیتم</h3>
         <div className="form-grid" onKeyDown={handleKeyDown}>
           <div>
             <label>کتگوری</label>
-            <select value={formItem.category_id} onChange={e => handleChange("category_id", e.target.value)}>
+            <select
+              value={formItem.category_id}
+              onChange={(e) => handleChange("category_id", e.target.value)}
+            >
               <option value="">-- انتخاب کتگوری --</option>
-              {categories.map(c => (
-                <option key={c.category_id} value={c.category_id}>{c.category_name}</option>
+              {categories.map((c) => (
+                <option key={c.category_id} value={c.category_id}>
+                  {c.category_name}
+                </option>
               ))}
             </select>
           </div>
           <div>
             <label>دوا</label>
-            <select value={formItem.med_id} onChange={e => handleChange("med_id", e.target.value)}>
+            <select
+              value={formItem.med_id}
+              onChange={(e) => handleChange("med_id", e.target.value)}
+            >
               <option value="">-- انتخاب دوا --</option>
-              {filteredMedications.map(m => (
-                <option key={m.med_id} value={m.med_id}>{m.gen_name}</option>
+              {filteredMedications.map((m) => (
+                <option key={m.med_id} value={m.med_id}>
+                  {m.gen_name}
+                </option>
               ))}
             </select>
           </div>
+
+          {/* ✅ تأمین‌کننده از حسابات */}
           <div>
-            <label>حمایت‌کننده</label>
-            <select 
-              value={formItem.supplier_id} 
-              onChange={e => handleChange("supplier_id", e.target.value)}
+            <label>تأمین‌کننده (از حسابات)</label>
+            <select
+              value={formItem.supplier_id}
+              onChange={(e) => handleChange("supplier_id", e.target.value)}
               style={{
-                borderColor: formItem.supplier_id && !stockAvailability.available && formItem.quantity ? "#dc2626" : ""
+                borderColor:
+                  formItem.supplier_id &&
+                  !stockAvailability.available &&
+                  formItem.quantity
+                    ? "#dc2626"
+                    : "",
               }}
             >
-              <option value="">-- انتخاب حمایت‌کننده --</option>
+              <option value="">-- انتخاب تأمین‌کننده --</option>
               {suppliers.map((s) => (
-                <option key={s.reg_id} value={s.reg_id}>
-                  {s.full_name ?? s.name}
+                <option key={s.id} value={s.id}>
+                  {s.account_code ? `${s.account_code} - ` : ""}
+                  {s.account_name ?? s.full_name ?? s.name}
                 </option>
               ))}
             </select>
             {suppliers.length === 0 && (
-              <small style={{ color: "red" }}>هیچ حمایت‌کننده‌ای یافت نشد</small>
+              <small style={{ color: "red" }}>
+                هیچ تأمین‌کننده‌ای در حسابات یافت نشد
+              </small>
             )}
           </div>
+
           <div>
             <label>نوع دوا</label>
             <input type="text" value={formItem.type} readOnly />
           </div>
           <div>
             <label>تعداد</label>
-            <input 
-              type="number" 
-              value={formItem.quantity} 
-              onChange={e => handleChange("quantity", e.target.value)}
+            <input
+              type="number"
+              value={formItem.quantity}
+              onChange={(e) => handleChange("quantity", e.target.value)}
               style={{
-                borderColor: stockAvailability.message && !stockAvailability.available ? "#dc2626" : 
-                            stockAvailability.available ? "#10b981" : ""
+                borderColor:
+                  stockAvailability.message && !stockAvailability.available
+                    ? "#dc2626"
+                    : stockAvailability.available
+                    ? "#10b981"
+                    : "",
               }}
             />
-            {/* ✅ نمایش وضعیت موجودی */}
             {stockAvailability.message && (
-              <small style={{ 
-                color: stockAvailability.available ? "#10b981" : "#dc2626",
-                display: "block",
-                marginTop: "4px",
-                fontWeight: "bold"
-              }}>
-                {stockAvailability.checking ? "⏳ در حال بررسی موجودی..." : stockAvailability.message}
+              <small
+                style={{
+                  color: stockAvailability.available ? "#10b981" : "#dc2626",
+                  display: "block",
+                  marginTop: "4px",
+                  fontWeight: "bold",
+                }}
+              >
+                {stockAvailability.checking
+                  ? "⏳ در حال بررسی موجودی..."
+                  : stockAvailability.message}
               </small>
             )}
           </div>
           <div>
             <label>قیمت واحد</label>
-            <input type="number" value={formItem.unit_sales} onChange={e => handleChange("unit_sales", e.target.value)} />
+            <input
+              type="number"
+              value={formItem.unit_sales}
+              onChange={(e) => handleChange("unit_sales", e.target.value)}
+            />
           </div>
           <div>
             <label>قیمت مجموعی</label>
             <input type="number" value={formItem.total_sales} readOnly />
           </div>
         </div>
-        <div style={{ marginTop: "10px", fontSize: "12px", color: "#6b7280", textAlign: "center" }}>
+        <div
+          style={{
+            marginTop: "10px",
+            fontSize: "12px",
+            color: "#6b7280",
+            textAlign: "center",
+          }}
+        >
           ⚡ برای افزودن آیتم، کلید Enter را بزنید
         </div>
       </div>
 
-      {/* جدول آیتم‌ها */}
+      {/* ==================== جدول آیتم‌ها ==================== */}
       {saleItems.length > 0 && (
         <div className="table-container">
           <h3>آیتم‌های فروش</h3>
@@ -648,7 +906,7 @@ export default function SaleForm() {
                 <th>#</th>
                 <th>کتگوری</th>
                 <th>نام دوا</th>
-                <th>حمایت‌کننده</th>
+                <th>تأمین‌کننده</th>
                 <th>نوع</th>
                 <th>تعداد</th>
                 <th>قیمت واحد</th>
@@ -668,16 +926,29 @@ export default function SaleForm() {
                   <td>{Number(item.unit_sales).toLocaleString()}</td>
                   <td>{Number(item.total_sales).toLocaleString()}</td>
                   <td>
-                    <button className="delete" onClick={() => handleRemoveItem(item.id)}>حذف</button>
+                    <button
+                      className="delete"
+                      onClick={() => handleRemoveItem(item.id)}
+                    >
+                      حذف
+                    </button>
                   </td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan="7" style={{ textAlign: "left", fontWeight: "bold" }}>مجموع کل:</td>
-                <td colSpan="2" style={{ fontWeight: "bold", color: "#2563eb" }}>
-                  {totalSale.toLocaleString()} تومان
+                <td
+                  colSpan="7"
+                  style={{ textAlign: "left", fontWeight: "bold" }}
+                >
+                  مجموع کل:
+                </td>
+                <td
+                  colSpan="2"
+                  style={{ fontWeight: "bold", color: "#2563eb" }}
+                >
+                  {totalSale.toLocaleString()}افغانی
                 </td>
               </tr>
             </tfoot>
@@ -685,15 +956,28 @@ export default function SaleForm() {
         </div>
       )}
 
-      <div style={{ marginTop: "10px", display: "flex", gap: "10px", justifyContent: "center", flexWrap: "wrap" }}>
-        <button 
-          className="edit" 
+      <div
+        style={{
+          marginTop: "10px",
+          display: "flex",
+          gap: "10px",
+          justifyContent: "center",
+          flexWrap: "wrap",
+        }}
+      >
+        <button
+          className="edit"
           onClick={editingId ? handleUpdateSale : handleSaveSale}
           style={{ backgroundColor: editingId ? "#ffc107" : "#2563eb" }}
         >
           {editingId ? "بروزرسانی فروش" : "ثبت فروش"}
         </button>
-        <button type="button" className="edit" onClick={handlePrint} style={{ backgroundColor: "#4CAF50" }}>
+        <button
+          type="button"
+          className="edit"
+          onClick={handlePrint}
+          style={{ backgroundColor: "#4CAF50" }}
+        >
           چاپ بل فروش
         </button>
         {editingId && (
@@ -708,7 +992,7 @@ export default function SaleForm() {
               border: "none",
               cursor: "pointer",
               fontSize: "14px",
-              fontWeight: "bold"
+              fontWeight: "bold",
             }}
           >
             انصراف
@@ -716,7 +1000,7 @@ export default function SaleForm() {
         )}
       </div>
 
-      {/* لیست فروشات */}
+      {/* ==================== لیست فروشات ==================== */}
       {salesList.length > 0 && (
         <div className="table-container" style={{ marginTop: "20px" }}>
           <h3>فروشات ثبت شده</h3>
@@ -748,20 +1032,49 @@ export default function SaleForm() {
                   <td>{Number(s.remaining).toLocaleString()}</td>
                   <td>{s.payment_status}</td>
                   <td>
-                    <button 
-                      style={{ backgroundColor: "#dcc215", color: "#000", padding: "5px 12px", borderRadius: "5px", border: "none", cursor: "pointer", fontSize: "12px", fontWeight: "bold", marginLeft: "5px" }}
+                    <button
+                      style={{
+                        backgroundColor: "#dcc215",
+                        color: "#000",
+                        padding: "5px 12px",
+                        borderRadius: "5px",
+                        border: "none",
+                        cursor: "pointer",
+                        fontSize: "12px",
+                        fontWeight: "bold",
+                        marginLeft: "5px",
+                      }}
                       onClick={() => handleEditSale(s)}
                     >
                       تصحیح
                     </button>
-                    <button 
-                      style={{ backgroundColor: "#dc2626", color: "#fff", padding: "5px 12px", borderRadius: "5px", border: "none", cursor: "pointer", fontSize: "12px", fontWeight: "bold", marginLeft: "5px" }}
+                    <button
+                      style={{
+                        backgroundColor: "#dc2626",
+                        color: "#fff",
+                        padding: "5px 12px",
+                        borderRadius: "5px",
+                        border: "none",
+                        cursor: "pointer",
+                        fontSize: "12px",
+                        fontWeight: "bold",
+                        marginLeft: "5px",
+                      }}
                       onClick={() => handleDeleteSale(s.id)}
                     >
                       حذف
                     </button>
-                    <button  
-                      style={{ backgroundColor: "#0da62f", color: "#fff", padding: "5px 12px", borderRadius: "5px", border: "none", cursor: "pointer", fontSize: "12px", fontWeight: "bold" }}
+                    <button
+                      style={{
+                        backgroundColor: "#0da62f",
+                        color: "#fff",
+                        padding: "5px 12px",
+                        borderRadius: "5px",
+                        border: "none",
+                        cursor: "pointer",
+                        fontSize: "12px",
+                        fontWeight: "bold",
+                      }}
                       onClick={() => handlePrintSale(s)}
                     >
                       چاپ
@@ -772,9 +1085,21 @@ export default function SaleForm() {
             </tbody>
           </table>
           <div style={{ marginTop: 15, textAlign: "center" }}>
-            <button disabled={currentPage === 1} onClick={() => setCurrentPage(currentPage - 1)}>قبلی</button>
-            <span style={{ margin: "0 10px" }}>صفحه {currentPage} از {totalPages}</span>
-            <button disabled={currentPage === totalPages} onClick={() => setCurrentPage(currentPage + 1)}>بعدی</button>
+            <button
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage(currentPage - 1)}
+            >
+              قبلی
+            </button>
+            <span style={{ margin: "0 10px" }}>
+              صفحه {currentPage} از {totalPages}
+            </span>
+            <button
+              disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage(currentPage + 1)}
+            >
+              بعدی
+            </button>
           </div>
         </div>
       )}

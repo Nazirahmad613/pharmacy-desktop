@@ -1,5 +1,6 @@
 <?php
- namespace App\Models;
+
+namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +14,7 @@ class Sales extends Model
 
     protected $fillable = [
         'cust_id',
-        'tazkira_number',  // ✅ اضافه شد
+        'tazkira_number',
         'sales_date',
         'total_sales',
         'discount',
@@ -27,10 +28,10 @@ class Sales extends Model
         'payment_status',
     ];
 
-    // رابطه مشتری
+    // ✅ رابطه مشتری متصل به جدول accounts
     public function customer()
     {
-        return $this->belongsTo(\App\Models\Registrations::class, 'cust_id', 'reg_id');
+        return $this->belongsTo(\App\Models\Account::class, 'cust_id', 'id');
     }
 
     // آیتم‌های فروش

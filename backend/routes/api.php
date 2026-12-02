@@ -721,6 +721,24 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/{id}', [JournalController::class, 'destroy'])->where('id', '[0-9]+');
     });
 
+    // ✅ روت‌های کامل journals برای صفحه ثبت و مدیریت محاسبات (JournalPage)
+    Route::prefix('journals')->group(function () {
+        Route::get('/statistics',          [JournalController::class, 'statistics']);
+        Route::get('/by-source',           [JournalController::class, 'bySource']);
+        Route::get('/account-ref-groups',  [JournalController::class, 'accountRefGroups']);
+        Route::get('/user-role-groups',    [JournalController::class, 'userRoleGroups']);
+        Route::get('/ref-sources-dynamic', [JournalController::class, 'refSourcesDynamic']);
+
+        Route::post('/upsert',             [JournalController::class, 'upsert']);
+        Route::post('/upsert/{id}',        [JournalController::class, 'upsert'])->where('id', '[0-9]+');
+
+        Route::get('/',                    [JournalController::class, 'index']);
+        Route::post('/',                   [JournalController::class, 'store']);
+        Route::get('/{id}',                [JournalController::class, 'show'])->where('id', '[0-9]+');
+        Route::put('/{id}',                [JournalController::class, 'update'])->where('id', '[0-9]+');
+        Route::delete('/{id}',             [JournalController::class, 'destroy'])->where('id', '[0-9]+');
+    });
+
     Route::prefix('journal-ref-sources')->group(function () {
         Route::get('/', [JournalRefSourceController::class, 'index']);
         Route::post('/', [JournalRefSourceController::class, 'store']);
