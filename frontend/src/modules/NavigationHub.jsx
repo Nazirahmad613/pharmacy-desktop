@@ -123,8 +123,9 @@ const getGroupKey = (item) => {
   return null;
 };
 
-// ⭐ نگاشت groupKey → مسیر hub (route)
+// ⭐ نگاشت groupKey → مسیر hub (route) — کامل
 const HUB_PATHS = {
+  // System modules (already existed)
   payroll_management: "/material/payroll",
   pharmacy_menu: "/material/pharmacy",
   user_management: "/material/users",
@@ -132,9 +133,17 @@ const HUB_PATHS = {
   medication_stock_group: "/material/reports/medication-stock",
   sales_group: "/material/reports/sales",
   daily_report_group: "/material/reports/dashboard",
+
+  // ⭐ New modules (همه بخش‌ها)
   finance_management: "/material/finance",
   settings: "/material/settings",
   laboratory_menu: "/material/laboratory",
+  radiology_menu: "/material/radiology",
+  registration_menu: "/material/registration",
+  treatment_menu: "/material/treatment",
+  stock_management: "/material/stock",
+  account_management: "/material/accounts",
+  session_auth: "/session/signin",
 };
 
 // =====================================================
@@ -177,7 +186,7 @@ export default function NavigationHub({ groupKey = null }) {
   const lastPathnameRef = useRef(normalizePath(location.pathname));
 
   useEffect(() => {
-    if (isModuleMode) return;  // در حالت ModuleHub نیازی نیست
+    if (isModuleMode) return;
     if (!Array.isArray(hubNavigations) || hubNavigations.length === 0) return;
 
     const currentClean = normalizePath(location.pathname);
