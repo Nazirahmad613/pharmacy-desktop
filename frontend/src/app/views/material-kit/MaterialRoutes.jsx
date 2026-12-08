@@ -2,6 +2,7 @@
 import { lazy } from "react";
 import Loadable from "app/components/Loadable";
 import RoleRoute from "./RoleRoute";
+import NavigationHub from "../../../modules/NavigationHub";
 import { ROLES } from "app/navigations";
 
 // ===== Material UI Samples =====
@@ -83,7 +84,7 @@ const AppRadiology = Loadable(lazy(() => import("./radiology/Radiology")));
 // ===== Accounts =====
 const AppAccounts = Loadable(lazy(() => import("./accounts/accounts")));
 
-// ===== ✅ Payroll =====
+// ===== Payroll =====
 const AppPayrollDashboard = Loadable(
   lazy(() => import("./payroll/PayrollDashboard"))
 );
@@ -302,59 +303,27 @@ const materialRoutes = [
   },
 
   // ============================================================
-  // ===== ✅ Payroll Routes =====
+  // ===== ✅ Payroll Routes (تودرتو) =====
   // ============================================================
   {
     path: "/material/payroll",
     element: (
       <RoleRoute allowedRoles={[...ADMINS, ROLES.ACCOUNTANT]}>
-        <AppPayrollDashboard />
+        <NavigationHub groupKey="payroll_management" />
       </RoleRoute>
     ),
-  },
-  {
-    path: "/material/payroll/employees",
-    element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.ACCOUNTANT]}>
-        <AppEmployeeSalaries />
-      </RoleRoute>
-    ),
-  },
-  {
-    path: "/material/payroll/payment",
-    element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.ACCOUNTANT]}>
-        <AppSalaryPayment />
-      </RoleRoute>
-    ),
-  },
-  {
-    path: "/material/payroll/advances",
-    element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.ACCOUNTANT]}>
-        <AppSalaryAdvances />
-      </RoleRoute>
-    ),
-  },
-  {
-    path: "/material/payroll/reports",
-    element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.ACCOUNTANT]}>
-        <AppPayrollReports />
-      </RoleRoute>
-    ),
-  },
-  {
-    path: "/material/payroll/settings",
-    element: (
-      <RoleRoute allowedRoles={ADMINS}>
-        <AppSalarySettings />
-      </RoleRoute>
-    ),
+    children: [
+      { index: true, element: <AppPayrollDashboard /> },
+      { path: "employees", element: <AppEmployeeSalaries /> },
+      { path: "payment", element: <AppSalaryPayment /> },
+      { path: "advances", element: <AppSalaryAdvances /> },
+      { path: "reports", element: <AppPayrollReports /> },
+      { path: "settings", element: <AppSalarySettings /> },
+    ],
   },
 
   // ============================================================
-  // ===== ✅ Pharmacy Routes =====
+  // ===== ✅ Pharmacy Routes (تودرتو) =====
   // ============================================================
   {
     path: "/material/pharmacy",
@@ -362,61 +331,70 @@ const materialRoutes = [
       <RoleRoute
         allowedRoles={[...ADMINS, ROLES.PHARMACIST, ROLES.ACCOUNTANT]}
       >
-        <AppPharmacy />
+        <NavigationHub groupKey="pharmacy_menu" />
       </RoleRoute>
     ),
+    children: [
+      { index: true, element: <AppPharmacy /> },
+      { path: "sales", element: <AppPharmacySales /> },
+      { path: "prescriptions", element: <AppPharmacyPrescriptions /> },
+      { path: "inventory", element: <AppPharmacyInventory /> },
+      { path: "medications", element: <AppPharmacyMedications /> },
+      { path: "history", element: <AppPharmacyHistory /> },
+      { path: "executions", element: <AppPharmacyExecutions /> },
+    ],
   },
+
+  // ============================================================
+  // ===== ✅ Finance Routes (تودرتو) — جدید =====
+  // ============================================================
   {
-    path: "/material/pharmacy/sales",
+    path: "/material/finance",
     element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.PHARMACIST]}>
-        <AppPharmacySales />
+      <RoleRoute allowedRoles={[...ADMINS, ROLES.ACCOUNTANT]}>
+        <NavigationHub groupKey="finance_management" />
       </RoleRoute>
     ),
+    children: [
+      { path: "parchases", element: <AppAddparchases /> },
+      { path: "sales_insert", element: <AppAddsales /> },
+      { path: "changes", element: <AppAddchanges /> },
+      // ⭐ payment حذف شد چون AppPaymentForm تعریف نشده
+    ],
   },
+
+  // ============================================================
+  // ===== ✅ Settings Routes (تودرتو) — جدید =====
+  // ============================================================
   {
-    path: "/material/pharmacy/prescriptions",
+    path: "/material/settings",
     element: (
-      <RoleRoute
-        allowedRoles={[...ADMINS, ROLES.PHARMACIST, ROLES.DOCTOR]}
-      >
-        <AppPharmacyPrescriptions />
+      <RoleRoute allowedRoles={ADMINS}>
+        <NavigationHub groupKey="settings" />
       </RoleRoute>
     ),
+    children: [
+      { path: "addinformation", element: <AppAddmedication /> },
+      { path: "addcatagory", element: <AppAddcatagory /> },
+      { path: "departments", element: <AppDepartmentsPage /> },
+      { path: "logs", element: <AppAddlogs /> },
+    ],
   },
+
+  // ============================================================
+  // ===== ✅ Laboratory Routes (تودرتو) — جدید =====
+  // ============================================================
   {
-    path: "/material/pharmacy/inventory",
+    path: "/material/laboratory",
     element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.PHARMACIST]}>
-        <AppPharmacyInventory />
+      <RoleRoute allowedRoles={[...ADMINS, ROLES.DOCTOR, ROLES.LAB_TECH]}>
+        <NavigationHub groupKey="laboratory_menu" />
       </RoleRoute>
     ),
-  },
-  {
-    path: "/material/pharmacy/medications",
-    element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.PHARMACIST]}>
-        <AppPharmacyMedications />
-      </RoleRoute>
-    ),
-  },
-  {
-    path: "/material/pharmacy/history",
-    element: (
-      <RoleRoute
-        allowedRoles={[...ADMINS, ROLES.PHARMACIST, ROLES.ACCOUNTANT]}
-      >
-        <AppPharmacyHistory />
-      </RoleRoute>
-    ),
-  },
-  {
-    path: "/material/pharmacy/executions",
-    element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.PHARMACIST]}>
-        <AppPharmacyExecutions />
-      </RoleRoute>
-    ),
+    children: [
+      { path: "hematology", element: <AppLabHematology /> },
+      { path: "results", element: <AppLabResults /> },
+    ],
   },
 
   // ============================================================
@@ -429,26 +407,6 @@ const materialRoutes = [
         allowedRoles={[...ADMINS, ROLES.PHARMACIST, ROLES.ACCOUNTANT]}
       >
         <AppStock />
-      </RoleRoute>
-    ),
-  },
-
-  // ============================================================
-  // ===== ✅ Laboratory Routes =====
-  // ============================================================
-  {
-    path: "/material/laboratory/hematology",
-    element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.DOCTOR, ROLES.LAB_TECH]}>
-        <AppLabHematology />
-      </RoleRoute>
-    ),
-  },
-  {
-    path: "/material/laboratory/results",
-    element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.DOCTOR, ROLES.LAB_TECH]}>
-        <AppLabResults />
       </RoleRoute>
     ),
   },
@@ -488,83 +446,74 @@ const materialRoutes = [
   },
 
   // ============================================================
-  // ===== ✅ Reports Routes =====
+  // ===== ✅ Reports Routes (تودرتو) =====
   // ============================================================
   {
-    path: "/material/reports/hospital",
+    path: "/material/reports",
     element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.DOCTOR]}>
-        <AppHospital_report />
+      <RoleRoute allowedRoles={[...ADMINS, ROLES.DOCTOR, ROLES.ACCOUNTANT, ROLES.PHARMACIST]}>
+        <NavigationHub groupKey="reports_menu" />
       </RoleRoute>
     ),
-  },
-  {
-    path: "/material/reports/medication-stock/table",
-    element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.PHARMACIST, ROLES.ACCOUNTANT]}>
-        <AppMedicationStockTable />
-      </RoleRoute>
-    ),
-  },
-  {
-    path: "/material/reports/medication-stock/chart",
-    element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.PHARMACIST, ROLES.ACCOUNTANT]}>
-        <AppMedicationStockChart />
-      </RoleRoute>
-    ),
-  },
-  {
-    path: "/material/reports/sales/table",
-    element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.ACCOUNTANT]}>
-        <AppSalesTable />
-      </RoleRoute>
-    ),
-  },
-  {
-    path: "/material/reports/sales/chart",
-    element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.ACCOUNTANT]}>
-        <AppSalesChart />
-      </RoleRoute>
-    ),
-  },
-  {
-    path: "/material/reports/dashboard/daily-chart",
-    element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.DOCTOR, ROLES.ACCOUNTANT]}>
-        <AppDashboardDailyChart />
-      </RoleRoute>
-    ),
-  },
-  {
-    path: "/material/reports/dashboard/daily-table",
-    element: (
-      <RoleRoute allowedRoles={[...ADMINS, ROLES.DOCTOR, ROLES.ACCOUNTANT]}>
-        <AppDashboardDailyTable />
-      </RoleRoute>
-    ),
+    children: [
+      { path: "hospital", element: <AppHospital_report /> },
+      { path: "account-summary", element: <AppAccountSummaryPage /> },
+
+      {
+        path: "medication-stock",
+        element: (
+          <RoleRoute allowedRoles={[...ADMINS, ROLES.PHARMACIST, ROLES.ACCOUNTANT]}>
+            <NavigationHub groupKey="medication_stock_group" />
+          </RoleRoute>
+        ),
+        children: [
+          { path: "table", element: <AppMedicationStockTable /> },
+          { path: "chart", element: <AppMedicationStockChart /> },
+        ],
+      },
+
+      {
+        path: "sales",
+        element: (
+          <RoleRoute allowedRoles={[...ADMINS, ROLES.ACCOUNTANT]}>
+            <NavigationHub groupKey="sales_group" />
+          </RoleRoute>
+        ),
+        children: [
+          { path: "table", element: <AppSalesTable /> },
+          { path: "chart", element: <AppSalesChart /> },
+        ],
+      },
+
+      {
+        path: "dashboard",
+        element: (
+          <RoleRoute allowedRoles={[...ADMINS, ROLES.DOCTOR, ROLES.ACCOUNTANT]}>
+            <NavigationHub groupKey="daily_report_group" />
+          </RoleRoute>
+        ),
+        children: [
+          { path: "daily-table", element: <AppDashboardDailyTable /> },
+          { path: "daily-chart", element: <AppDashboardDailyChart /> },
+        ],
+      },
+    ],
   },
 
   // ============================================================
-  // ===== ✅ Users & Permissions =====
+  // ===== ✅ Users & Permissions (تودرتو) =====
   // ============================================================
   {
     path: "/material/users",
     element: (
       <RoleRoute allowedRoles={ADMINS}>
-        <AppUsersPage />
+        <NavigationHub groupKey="user_management" />
       </RoleRoute>
     ),
-  },
-  {
-    path: "/material/users/roles-permissions",
-    element: (
-      <RoleRoute allowedRoles={ADMINS}>
-        <AppRolesPermissionsPage />
-      </RoleRoute>
-    ),
+    children: [
+      { index: true, element: <AppUsersPage /> },
+      { path: "roles-permissions", element: <AppRolesPermissionsPage /> },
+    ],
   },
 
   // ============================================================
