@@ -1,3 +1,4 @@
+// src/app/views/dashboard/Analytics.jsx
 import { Fragment, useState, useEffect } from "react";
 import { useTranslation } from 'react-i18next';
 import Card from "@mui/material/Card";
@@ -17,8 +18,8 @@ import NavigationHub from "../../../modules/NavigationHub";
 import MatxLoading from "../../components/MatxLoading";
 
 const ContentBox = styled("div")(({ theme }) => ({
-  margin: "2rem",
-  [theme.breakpoints.down("sm")]: { margin: "1rem" }
+  margin: "1.25rem 2rem 2rem 2rem",
+  [theme.breakpoints.down("sm")]: { margin: "0.75rem 1rem 1rem 1rem" }
 }));
 
 const LanguageSwitcher = () => {
@@ -73,8 +74,8 @@ export default function Analytics() {
             display: 'flex', 
             justifyContent: 'center', 
             alignItems: 'center',
-            py: 2,
-            mb: 2,
+            py: 1.5,
+            mb: 1,
             borderBottom: '1px solid rgba(255,255,255,0.2)'
           }}>
             <MatxLoading isComplete={false} isSmall={true} />
@@ -83,8 +84,8 @@ export default function Analytics() {
 
         <ContentBox className="analytics">
           {/* NavigationHub با ماژول‌های جدید */}
-          <Box sx={{ mb: 4 }}>
-            <NavigationHub />
+          <Box sx={{ mb: 1.5 }}>
+            <NavigationHub wrapWithLayout={false} />
           </Box>
 
           <Grid container spacing={3}>

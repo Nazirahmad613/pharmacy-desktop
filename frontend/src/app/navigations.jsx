@@ -46,6 +46,140 @@ export const PERMISSIONS = {
   PAYROLL_SETTINGS: "payroll.settings",
 };
 
+// =====================================================
+// دیکشنری فارسی — برای nameهایی که label فارسی ندارند
+// =====================================================
+export const FA_LABELS = {
+  // section labels
+  pages: "صفحات",
+  users_section: "بخش کاربران",
+  registration_section: "بخش پذیرش",
+  laboratory_section: "بخش آزمایشگاه",
+  radiology_section: "بخش رادیولوژی",
+  pharmacy_section: "بخش داروخانه",
+  finance_section: "بخش مالی",
+  payroll_section: "بخش حقوق و دستمزد",
+  settings_section: "بخش تنظیمات",
+  system_management_section: "بخش مدیریت سیستم",
+  treatment_section: "بخش درمان",
+
+  // groups
+  dashboard: "داشبورد",
+  session_auth: "احراز هویت",
+  user_management: "مدیریت کاربران",
+  registration_menu: "پذیرش",
+  laboratory_menu: "آزمایشگاه",
+  radiology_menu: "رادیولوژی",
+  pharmacy_menu: "داروخانه",
+  finance_management: "مدیریت مالی",
+  payroll_management: "حقوق و دستمزد",
+  settings: "تنظیمات",
+  system_management: "مدیریت سیستم",
+  stock_management: "مدیریت انبار",
+  account_management: "مدیریت حساب‌ها",
+  reports_menu: "گزارش‌ها",
+  medication_stock_group: "موجودی دارو",
+  sales_group: "فروش",
+  daily_report_group: "گزارش روزانه",
+  financial_reports: "گزارش‌های مالی",
+  treatment_menu: "درمان",
+  documentation: "مستندات",
+
+  // session
+  sign_in: "ورود",
+  sign_up: "ثبت‌نام",
+  forgot_password: "فراموشی رمز عبور",
+  error: "خطا",
+
+  // users
+  roles_permissions_management: "نقش‌ها و دسترسی‌ها",
+
+  // registration
+  RegistationForm: "فرم پذیرش",
+
+  // lab
+  lab_hematology: "هماتولوژی",
+  lab_results: "نتایج آزمایش",
+
+  // radiology
+  radiology_page: "صفحه رادیولوژی",
+
+  // pharmacy
+  pharmacy_dashboard: "داشبورد داروخانه",
+  pharmacy_sales: "فروش داروخانه",
+  pharmacy_prescriptions: "نسخه‌ها",
+  pharmacy_inventory: "موجودی داروخانه",
+  pharmacy_medications: "داروها",
+  pharmacy_history: "تاریخچه",
+  pharmacy_executions: "اجرای نسخه‌ها",
+
+  // finance
+  finance_dashboard: "داشبورد مالی",
+  parchases: "خریدها",
+  sales_insert: "ثبت فروش",
+  addchanges: "تغییرات",
+
+  // payroll
+  payroll_dashboard: "داشبورد حقوق",
+  employee_salaries: "حقوق کارکنان",
+  pay_salaries: "پرداخت حقوق",
+  salary_advances: "علی‌الحساب",
+  payroll_reports: "گزارش‌های حقوق",
+  payroll_settings: "تنظیمات حقوق",
+
+  // settings
+  settings_dashboard: "داشبورد تنظیمات",
+  addmedication: "افزودن دارو",
+  addcatagory: "افزودن دسته‌بندی",
+  department_management: "مدیریت دپارتمان‌ها",
+  logs: "گزارش وقایع",
+
+  // stock / accounts
+  stock_dashboard: "داشبورد انبار",
+  accounts_list: "لیست حساب‌ها",
+
+  // reports
+  hospital_Report: "گزارش بیمارستان",
+  AccountSummaryPage: "خلاصه حساب‌ها",
+  MedicationStockTable: "جدول موجودی دارو",
+  MedicationStockChart: "نمودار موجودی دارو",
+  SalesTable: "جدول فروش",
+  SalesChart: "نمودار فروش",
+  daily_report_table: "جدول گزارش روزانه",
+  daily_report_chart: "نمودار گزارش روزانه",
+  benefits_table: "جدول فواید",
+  benefits_chart_menu: "نمودار فواید",
+
+  // treatment
+  doctor_treatment: "درمان پزشک",
+};
+
+// =====================================================
+// getNavLabel — همیشه یک رشتهٔ فارسی (هرگز name انگلیسی)
+// =====================================================
+const isFa = (s) => typeof s === "string" && /[\u0600-\u06FF]/.test(s);
+
+export function getNavLabel(node, t) {
+  if (!node) return "";
+  // 1) label فارسی
+  if (isFa(node.label)) return node.label;
+  // 2) name فارسی
+  if (isFa(node.name)) return node.name;
+  // 3) دیکشنری فارسی داخلی
+  const key = node.name || node.label;
+  if (key && FA_LABELS[key]) return FA_LABELS[key];
+  // 4) t(key) — فقط اگر ترجمهٔ فارسی واقعی برگرداند
+  if (typeof t === "function" && key) {
+    const translated = t(key);
+    if (translated && translated !== key && isFa(translated)) return translated;
+  }
+  // 5) fallback — هرگز name انگلیسی را برنگردان
+  return "";
+}
+
+// =====================================================
+// دادهٔ ناوبری
+// =====================================================
 const navigations = [
   { name: "dashboard", path: "/dashboard/default", icon: <DashboardIcon />, hideInHub: true, sidebarOnly: true, isMainPage: true },
   { label: "pages", type: "label", roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] },
@@ -213,7 +347,7 @@ const navigations = [
   {
     name: "treatment_menu", icon: <LocalHospitalIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.DOCTOR],
     children: [
-      { name: "doctor_treatment", path: "/material/examinations", icon: <LocalHospitalIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.DOCTOR] },
+      { name: "doctor_treatment", path: "/material/treatment", icon: <LocalHospitalIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.DOCTOR] },
     ],
   },
 
@@ -224,7 +358,7 @@ export const ROOT_PATHS = [
   "/dashboard/default",
   "/material/payroll", "/material/pharmacy", "/material/finance",
   "/material/settings", "/material/laboratory", "/material/radiology",
-  "/material/registration", "/material/examinations", "/material/stock",
+  "/material/registration", "/material/treatment", "/material/stock",
   "/material/accounts", "/material/users", "/material/reports",
 ];
 
@@ -264,6 +398,10 @@ const PARENT_OVERRIDES = {
   "/material/users/roles-permissions": "/material/users",
   "/reports/benefits": "/reports/benefits",
   "/reports/benefits-chart": "/reports/benefits",
+  // session
+  "/session/signup": "/session/signin",
+  "/session/forgot-password": "/session/signin",
+  "/session/404": "/session/signin",
 };
 
 const cleanPath = (p) => (!p ? "" : String(p).replace(/\/+$/, "") || "/");

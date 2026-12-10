@@ -1,11 +1,13 @@
+// src/components/Breadcrumb.jsx
 import { Fragment } from "react";
 import { NavLink } from "react-router-dom";
 import Home from "@mui/icons-material/Home";
 import styled from "@mui/material/styles/styled";
 import Breadcrumbs from "@mui/material/Breadcrumbs";
 import NavigateNext from "@mui/icons-material/NavigateNext";
+import { useTranslation } from "react-i18next";
+import { getNavLabel } from "app/navigations";
 
-// STYLED COMPONENTS
 const BreadcrumbRoot = styled("div")({
   display: "flex",
   flexWrap: "wrap",
@@ -41,11 +43,20 @@ const StyledIcon = styled(Home)({
 });
 
 export default function Breadcrumb({ routeSegments }) {
+  const { t } = useTranslation();
+
+  // ⭐ فیلتر: فقط گره‌های دارای متن فارسی
+  const items = (routeSegments || [])
+    .map((route) => ({ route, label: getNavLabel(route, t) }))
+    .filter(({ label }) => Boolean(label));
+
+  const lastName = items.length > 0 ? items[items.length - 1].label : null;
+
   return (
     <BreadcrumbRoot>
-      {routeSegments ? (
+      {lastName ? (
         <Fragment>
-          <BreadcrumbName>{routeSegments[routeSegments.length - 1]["name"]}</BreadcrumbName>
+          <BreadcrumbName>{lastName}</BreadcrumbName>
           <Separator>|</Separator>
         </Fragment>
       ) : null}
@@ -57,17 +68,16 @@ export default function Breadcrumb({ routeSegments }) {
           <StyledIcon color="primary" />
         </NavLink>
 
-        {routeSegments
-          ? routeSegments.map((route, index) => {
-              return index !== routeSegments.length - 1 ? (
-                <NavLink key={index} to={route.path}>
-                  <SubName>{route.name}</SubName>
-                </NavLink>
-              ) : (
-                <SubName key={index}>{route.name}</SubName>
-              );
-            })
-          : null}
+        {items.map(({ route, label }, index) => {
+          const isLast = index === items.length - 1;
+          return isLast ? (
+            <SubName key={index}>{label}</SubName>
+          ) : (
+            <NavLink key={index} to={route.path || "#"}>
+              <SubName>{label}</SubName>
+            </NavLink>
+          );
+        })}
       </Breadcrumbs>
     </BreadcrumbRoot>
   );
