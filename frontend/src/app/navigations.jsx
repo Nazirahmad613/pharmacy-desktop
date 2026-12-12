@@ -26,6 +26,8 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import SettingsIcon from "@mui/icons-material/Settings";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
+import SettingsSuggestIcon from "@mui/icons-material/SettingsSuggest";
+import BackupIcon from "@mui/icons-material/Backup";
 
 export const ROLES = {
   ADMIN: "Admin", SUPER_ADMIN: "super_admin", HOSPITAL_HEAD: "hospital_head",
@@ -62,6 +64,8 @@ export const FA_LABELS = {
   settings_section: "بخش تنظیمات",
   system_management_section: "بخش مدیریت سیستم",
   treatment_section: "بخش درمان",
+  system_settings: "تنظیمات سیستم",
+system_backup: "پشتیبان‌گیری و بازیابی",
 
   // groups
   dashboard: "داشبورد",
@@ -78,6 +82,7 @@ export const FA_LABELS = {
   stock_management: "مدیریت انبار",
   account_management: "مدیریت حساب‌ها",
   reports_menu: "گزارش‌ها",
+  
   medication_stock_group: "موجودی دارو",
   sales_group: "فروش",
   daily_report_group: "گزارش روزانه",
@@ -305,6 +310,20 @@ const navigations = [
         ],
       },
       {
+  name: "system_settings",
+  path: "/material/system-settings",
+  icon: <SettingsSuggestIcon />,
+  roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN],
+  children: [
+    {
+      name: "system_backup",
+      path: "/material/system-settings/backup",
+      icon: <BackupIcon />,
+      roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN],
+    },
+  ],
+},
+      {
         name: "reports_menu", icon: <AssessmentIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.ACCOUNTANT, ROLES.DOCTOR],
         children: [
           { name: "hospital_Report", path: "/material/reports/hospital", icon: <LocalHospitalIcon />, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.DOCTOR] },
@@ -360,6 +379,7 @@ export const ROOT_PATHS = [
   "/material/settings", "/material/laboratory", "/material/radiology",
   "/material/registration", "/material/treatment", "/material/stock",
   "/material/accounts", "/material/users", "/material/reports",
+  "/material/system-settings",
 ];
 
 const PARENT_OVERRIDES = {
@@ -402,6 +422,7 @@ const PARENT_OVERRIDES = {
   "/session/signup": "/session/signin",
   "/session/forgot-password": "/session/signin",
   "/session/404": "/session/signin",
+  "/material/system-settings/backup": "/material/system-settings",
 };
 
 const cleanPath = (p) => (!p ? "" : String(p).replace(/\/+$/, "") || "/");

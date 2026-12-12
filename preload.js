@@ -1,56 +1,99 @@
+
 const { contextBridge, ipcRenderer } = require('electron');
 
-console.log("PRELOAD: Script started");
+console.log('[PRELOAD] Script started');
 
-setTimeout(() => {
-    console.log("PRELOAD: Exposing API...");
+try {
     contextBridge.exposeInMainWorld('electronAPI', {
+
+        // =========================
+        // ایجاد بکاپ
+        // =========================
         createBackup: async () => {
-            console.log("PRELOAD: createBackup called");
             try {
-                const result = await ipcRenderer.invoke('create-backup');
-                console.log("PRELOAD: createBackup result:", result);
-                return result;
+                console.log('[PRELOAD] createBackup called');
+
+                return await ipcRenderer.invoke('create-backup');
+
             } catch (error) {
-                console.error("PRELOAD: createBackup error:", error);
-                throw error;
+                console.error('[PRELOAD] createBackup error:', error);
+
+                return {
+                    success: false,
+                    message: error.message || 'خطا در ایجاد بکاپ'
+                };
             }
         },
+
+        // =========================
+        // بازیابی بکاپ
+        // =========================
         restoreBackup: async () => {
-            console.log("PRELOAD: restoreBackup called");
             try {
-                const result = await ipcRenderer.invoke('restore-backup');
-                console.log("PRELOAD: restoreBackup result:", result);
-                return result;
+                console.log('[PRELOAD] restoreBackup called');
+
+                return await ipcRenderer.invoke('restore-backup');
+
             } catch (error) {
-                console.error("PRELOAD: restoreBackup error:", error);
-                throw error;
+                console.error('[PRELOAD] restoreBackup error:', error);
+
+                return {
+                    success: false,
+                    message: error.message || 'خطا در بازیابی بکاپ'
+                };
             }
         },
+
+        // =========================
+        // ذخیره تنظیمات بکاپ خودکار
+        // =========================
         setBackupSchedule: async (scheduleConfig) => {
-            console.log("PRELOAD: setBackupSchedule called", scheduleConfig);
             try {
-                const result = await ipcRenderer.invoke('set-backup-schedule', scheduleConfig);
-                console.log("PRELOAD: setBackupSchedule result:", result);
-                return result;
+                console.log(
+                    '[PRELOAD] setBackupSchedule called:',
+                    scheduleConfig
+                );
+
+                return await ipcRenderer.invoke(
+                    'set-backup-schedule',
+                    scheduleConfig
+                );
+
             } catch (error) {
-                console.error("PRELOAD: setBackupSchedule error:", error);
-                throw error;
+                console.error('[PRELOAD] setBackupSchedule error:', error);
+
+                return {
+                    success: false,
+                    message: error.message || 'خطا در ذخیره تنظیمات'
+                };
             }
         },
+
+        // =========================
+        // دریافت تنظیمات بکاپ خودکار
+        // =========================
         getBackupSchedule: async () => {
-            console.log("PRELOAD: getBackupSchedule called");
             try {
-                const result = await ipcRenderer.invoke('get-backup-schedule');
-                console.log("PRELOAD: getBackupSchedule result:", result);
-                return result;
+                console.log('[PRELOAD] getBackupSchedule called');
+
+                return await ipcRenderer.invoke(
+                    'get-backup-schedule'
+                );
+
             } catch (error) {
-                console.error("PRELOAD: getBackupSchedule error:", error);
-                throw error;
+                console.error('[PRELOAD] getBackupSchedule error:', error);
+
+                return {
+                    success: false,
+                    message: error.message || 'خطا در دریافت تنظیمات'
+                };
             }
         }
-    });
-    console.log("PRELOAD: API exposed successfully");
-}, 0);
 
-console.log("PRELOAD: Script ended");
+    });
+
+    console.log('[PRELOAD] electronAPI exposed successfully');
+
+} catch (error) {
+    console.error('[PRELOAD] Failed to expose electronAPI:', error);
+}

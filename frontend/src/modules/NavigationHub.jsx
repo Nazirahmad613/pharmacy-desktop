@@ -99,6 +99,7 @@ const getGroupKey = (item) => {
 };
 
 const HUB_PATHS = {
+  system_settings: "/material/system-settings",
   payroll_management: "/material/payroll",
   pharmacy_menu: "/material/pharmacy",
   user_management: "/material/users",

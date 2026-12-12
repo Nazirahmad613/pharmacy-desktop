@@ -1,4 +1,4 @@
-// src/app/routes/materialRoutes.js
+
 import { lazy } from "react";
 import Loadable from "app/components/Loadable";
 import RoleRoute from "./RoleRoute";
@@ -17,6 +17,7 @@ const AppDialog = Loadable(lazy(() => import("./dialog/AppDialog")));
 const AppCheckbox = Loadable(lazy(() => import("./checkbox/AppCheckbox")));
 const AppSnackbar = Loadable(lazy(() => import("./snackbar/AppSnackbar")));
 const AppExpansionPanel = Loadable(lazy(() => import("./expansion-panel/AppExpansionPanel")));
+const AppSystemBackup = Loadable(lazy(() => import("./system-settings/SystemBackup")));
 
 // ===== Forms & Data Entry =====
 const AppAddcatagory = Loadable(lazy(() => import("./addcatagory/addcatagory")));
@@ -146,6 +147,22 @@ const materialRoutes = [
       { path: "addcatagory", element: <AppAddcatagory /> },
       { path: "departments", element: <AppDepartmentsPage /> },
       { path: "logs", element: <AppAddlogs /> },
+    ],
+  },
+
+  // ===== System Settings =====
+  {
+    path: "/material/system-settings",
+    element: (
+      <RoleRoute allowedRoles={ADMINS}>
+        <NavigationHub groupKey="system_settings" />
+      </RoleRoute>
+    ),
+    children: [
+      {
+        path: "backup",
+        element: <AppSystemBackup />,
+      },
     ],
   },
 

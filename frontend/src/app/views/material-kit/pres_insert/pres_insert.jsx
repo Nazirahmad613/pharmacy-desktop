@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from "react";
-import MainLayoutjur from "../../../../../components/Mainlayoutjur";
+import Mainlayoutjur from "../../../../components/Mainlayoutjur";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useAuth } from "app/contexts/AuthContext";
 import { useReactToPrint } from "react-to-print";
-import PrescriptionPrint from "../../PrescriptionPrint";
+import PrescriptionPrint from "../PrescriptionPrint";
 
 export default function PrescriptionForm({ 
   registration, 
@@ -503,16 +503,16 @@ export default function PrescriptionForm({
   // ========== رندر ==========
   if (loading) {
     return (
-      <MainLayoutjur>
+      <Mainlayoutjur>
         <div style={{ textAlign: "center", padding: "50px", color: "#fff" }}>
           <h2>⏳ در حال بارگذاری...</h2>
         </div>
-      </MainLayoutjur>
+      </Mainlayoutjur>
     );
   }
 
   return (
-    <MainLayoutjur>
+    <Mainlayoutjur>
       {/* ===== اطلاعات مریض ===== */}
       {patientData && (
         <div style={{
@@ -1023,6 +1023,6 @@ export default function PrescriptionForm({
           font-weight: bold;
         }
       `}</style>
-    </MainLayoutjur>
+    </Mainlayoutjur>
   );
 }

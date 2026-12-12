@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import MainLayoutjur from "../../../../components/MainLayoutjur";
+import Mainlayoutjur from "../../../../components/Mainlayoutjur";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useAuth } from "app/contexts/AuthContext";
@@ -602,7 +602,7 @@ export default function SaleForm() {
   };
 
   return (
-    <MainLayoutjur>
+    <Mainlayoutjur>
       {/* ==================== اطلاعات فروش ==================== */}
       <div className="form-container">
         <h2 style={{ textAlign: "center", marginBottom: "20px" }}>
@@ -1108,6 +1108,6 @@ export default function SaleForm() {
       <div style={{ position: "absolute", left: "-9999px", top: 0 }}>
         <SalePrint ref={printRef} saleData={printSale ?? saleData} />
       </div>
-    </MainLayoutjur>
+    </Mainlayoutjur>
   );
 }
