@@ -1,4 +1,4 @@
-  import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
   import { toast, ToastContainer } from "react-toastify";
   import "react-toastify/dist/ReactToastify.css";
   import { useAuth } from "app/contexts/AuthContext";
@@ -458,27 +458,30 @@
     }));
   };
 
+  /* ============================================================
+  *  ✅ رنگ ردیف‌ها — ساده و رسمی (تفاوت حفظ می‌شود)
+  * ============================================================ */
   const getRowColor = (sourceType) => {
-    if (typeof sourceType === "string" && sourceType.startsWith(ACCOUNT_CATEGORY_PREFIX)) return "#2d3748";
-    if (typeof sourceType === "string" && sourceType.startsWith(USER_ROLE_PREFIX)) return "#374151";
+    if (typeof sourceType === "string" && sourceType.startsWith(ACCOUNT_CATEGORY_PREFIX)) return "#2b2f36";
+    if (typeof sourceType === "string" && sourceType.startsWith(USER_ROLE_PREFIX)) return "#2e3238";
 
     switch (sourceType) {
-      case "sale": return "#1a4a70";
-      case "parchase": return "#701a1a";
-      case "patient": return "#1a701a";
-      case "external_prescription": return "#6b3fa0";
-      case "prescription_fee": return "#1a701a";
-      case "customer_account": return "#0d5c4a";
-      case "corporate_customer": return "#0d5c4a";
-      case "insurance_company": return "#0d5c4a";
-      case "supplier_account": return "#5c0d3a";
-      case "medicine_supplier": return "#5c0d3a";
-      case "equipment_supplier": return "#5c0d3a";
-      case "laboratory_material_supplier": return "#5c0d3a";
-      case "consumable_material_supplier": return "#5c0d3a";
-      case "customer_income": return "#0d4a5c";
-      case "account": return "#2d3748";
-      default: return "#1a1a1a";
+      case "sale": return "#253340";
+      case "parchase": return "#3a2a2a";
+      case "patient": return "#26382a";
+      case "external_prescription": return "#322c3d";
+      case "prescription_fee": return "#26382a";
+      case "customer_account": return "#243a35";
+      case "corporate_customer": return "#243a35";
+      case "insurance_company": return "#243a35";
+      case "supplier_account": return "#3a2a33";
+      case "medicine_supplier": return "#3a2a33";
+      case "equipment_supplier": return "#3a2a33";
+      case "laboratory_material_supplier": return "#3a2a33";
+      case "consumable_material_supplier": return "#3a2a33";
+      case "customer_income": return "#243238";
+      case "account": return "#2b2f36";
+      default: return "#26292e";
     }
   };
 
@@ -1265,7 +1268,7 @@
               <table className="w-full text-[12.5px]">
                 <thead>
                   <tr className="bg-slate-900/90 border-b border-slate-700/70">
-                    {["عملیات", "تاریخ", "نوع", "توضیحات", "مبلغ کل", "پرداخت شده", "باقی‌مانده", "منبع", "نوعیت منبع", "نام منبع", "شماره تذکره"].map((h) => (
+                   {["تاریخ", "نوع", "توضیحات", "مبلغ کل", "پرداخت شده", "باقی‌مانده", "منبع", "نوعیت منبع", "نام منبع", "شماره تذکره", "عملیات"].map((h) => (
                       <th key={h} className="px-3 py-2.5 text-right text-[11px] font-bold text-slate-400 whitespace-nowrap uppercase tracking-wider">
                         {h}
                       </th>
@@ -1279,38 +1282,38 @@
                       return (
                         <tr
                           key={row.id}
-                          className="border-b border-slate-800/50 transition-all duration-150 hover:brightness-125"
-                          style={{ backgroundColor: bgColor, color: "#fff" }}
+                          className="border-b border-slate-800/50 transition-all duration-150 hover:brightness-110"
+                          style={{ backgroundColor: bgColor, color: "#e2e8f0" }}
                         >
-                          <td className="px-3 py-2">
-                            <div className="flex gap-1">
-                              <button onClick={() => handleEdit(row.id)} style={btnStyle.edit} className="hover:brightness-110 active:scale-95">تصحیح</button>
-                              <button onClick={() => handlePrint(row)} style={btnStyle.print} className="hover:brightness-110 active:scale-95">پرینت</button>
-                            </div>
-                          </td>
                           <td className="px-3 py-2 whitespace-nowrap text-[12px]">{safeStr(row.date)}</td>
                           <td className="px-3 py-2 whitespace-nowrap">
                             <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-semibold"
                               style={{
-                                background: row.entry_type === "debit" ? "rgba(34,197,94,0.25)" : "rgba(239,68,68,0.25)",
-                                color: row.entry_type === "debit" ? "#86efac" : "#fca5a5",
+                                background: row.entry_type === "debit" ? "rgba(100,116,139,0.25)" : "rgba(120,113,108,0.25)",
+                                color: row.entry_type === "debit" ? "#cbd5e1" : "#d6d3d1",
                               }}>
                               {ENTRY_TYPE_FA[row.entry_type] || "-"}
                             </span>
                           </td>
                           <td className="px-3 py-2 max-w-xs truncate text-[12px]">{safeStr(row.description)}</td>
                           <td className="px-3 py-2 whitespace-nowrap font-mono text-[12px]">{Number(row.amount || 0).toLocaleString("fa-IR")}</td>
-                          <td className="px-3 py-2 whitespace-nowrap font-mono text-[12px] text-emerald-300 font-semibold">{Number(row.paid || 0).toLocaleString("fa-IR")}</td>
-                          <td className="px-3 py-2 whitespace-nowrap font-mono text-[12px] text-amber-300 font-semibold">{Number(row.remaining || 0).toLocaleString("fa-IR")}</td>
+                          <td className="px-3 py-2 whitespace-nowrap font-mono text-[12px] text-slate-300">{Number(row.paid || 0).toLocaleString("fa-IR")}</td>
+                          <td className="px-3 py-2 whitespace-nowrap font-mono text-[12px] text-slate-300">{Number(row.remaining || 0).toLocaleString("fa-IR")}</td>
                           <td className="px-3 py-2 whitespace-nowrap text-[12px]">{safeStr(row.source_label)}</td>
                           <td className="px-3 py-2 whitespace-nowrap text-[12px]">
                             <span className="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-semibold"
-                              style={{ background: "rgba(99,102,241,0.25)", color: "#c7d2fe" }}>
+                              style={{ background: "rgba(100,116,139,0.22)", color: "#cbd5e1" }}>
                               {safeStr(row.source_type_label)}
                             </span>
                           </td>
                           <td className="px-3 py-2 whitespace-nowrap text-[12px]">{safeStr(row.source_name)}</td>
                           <td className="px-3 py-2 whitespace-nowrap text-[12px]">{safeStr(row.tazkira_number)}</td>
+                          <td className="px-3 py-2">
+                            <div className="flex gap-1">
+                              <button onClick={() => handleEdit(row.id)} style={btnStyle.edit} className="hover:brightness-110 active:scale-95">تصحیح</button>
+                              <button onClick={() => handlePrint(row)} style={btnStyle.print} className="hover:brightness-110 active:scale-95">پرینت</button>
+                            </div>
+                          </td>
                         </tr>
                       );
                     })
@@ -1335,7 +1338,7 @@
                     className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[12px] font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors border border-slate-700/60">
                     قبلی
                   </button>
-                  <span className="text-[12px] text-slate-200 px-3 py-1 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600 font-semibold shadow">
+                  <span className="text-[12px] text-slate-200 px-3 py-1 rounded-lg bg-slate-700 font-semibold shadow">
                     {currentPage.toLocaleString("fa-IR")} / {totalPages.toLocaleString("fa-IR")}
                   </span>
                   <button disabled={currentPage === totalPages} onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}

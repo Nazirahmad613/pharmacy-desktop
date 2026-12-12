@@ -324,7 +324,7 @@ function NavItem({
           boxShadow: isLit ? "inset -3px 0 0 #ffffff" : "none",
           transition: "color 0.2s ease, text-shadow 0.2s ease, background 0.2s ease, box-shadow 0.2s ease",
           "&:hover": {
-            bgcolor: "rgba(255, 255, 255, 0.12)",
+            bgcolor: "rgba(21, 11, 153, 0.12)",
             color: "#ffffff",
             textShadow: "0 0 12px rgba(255,255,255,0.85)",
           },
@@ -650,7 +650,7 @@ export default function Sidenav({ children }) {
   const handleGroupToggle = useCallback(() => {}, []);
 
   return (
-    <Box dir="rtl" sx={{ height: "100%", display: "flex", flexDirection: "column", bgcolor: "#0f172a", color: "#ffffff" }}>
+    <Box dir="rtl" sx={{ height: "100%", display: "flex", flexDirection: "column", bgcolor: "#010343d0", color: "#ffffff" }}>
       {(hospitalName || hospitalLogo) && (
         <Box sx={{ px: 1.5, py: 1, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
@@ -680,7 +680,7 @@ export default function Sidenav({ children }) {
         </Box>
       )}
 
-      <Divider sx={{ borderColor: "rgba(255,255,255,0.06)" }} />
+      <Divider sx={{ borderColor: "rgba(31, 38, 161, 0.06)" }} />
 
       <LanternViewport ref={viewportRef} onClick={handleTrackClick} onWheel={handleWheel}>
         <Box

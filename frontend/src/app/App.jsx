@@ -5,7 +5,7 @@ import { MatxTheme } from "./components";
 import SettingsProvider from "./contexts/SettingsContext";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { NavigationProvider } from "./contexts/NavigationContext";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import NavigationHub from "../modules/NavigationHub";
 
@@ -18,6 +18,14 @@ import {
 import "react-toastify/dist/ReactToastify.css";
 import "./i18n";
 
+// ✅ زبان‌های RTL
+const RTL_LANGS = ["fa", "fa-af", "fa-ir", "prs", "ps", "ar"];
+const isRTLLang = (lng) => {
+  if (!lng) return true;
+  const base = String(lng).toLowerCase();
+  return RTL_LANGS.some((l) => base === l || base.startsWith(l + "-"));
+};
+
 const DebugAuth = () => {
   const { user, loading } = useAuth();
   if (loading) return null;
@@ -25,18 +33,10 @@ const DebugAuth = () => {
   return (
     <div
       style={{
-        position: "fixed",
-        bottom: 0,
-        right: 0,
-        background: "#333",
-        color: "white",
-        padding: "8px 12px",
-        fontSize: 11,
-        zIndex: 9999,
-        borderRadius: "8px 0 0 0",
-        fontFamily: "monospace",
-        opacity: 0.8,
-        pointerEvents: "none",
+        position: "fixed", bottom: 0, right: 0, background: "#333", color: "white",
+        padding: "8px 12px", fontSize: 11, zIndex: 9999,
+        borderRadius: "8px 0 0 0", fontFamily: "monospace",
+        opacity: 0.8, pointerEvents: "none",
       }}
     >
       <div>👤 {user.name}</div>
@@ -51,10 +51,7 @@ function ProtectedRoute({ children, allowedRoles }) {
   const { user, loading } = useAuth();
   if (loading) return null;
   if (!user) return <Navigate to="/session/signin" replace />;
-  if (
-    allowedRoles &&
-    !user.roles?.some((r) => allowedRoles.includes(r.name))
-  ) {
+  if (allowedRoles && !user.roles?.some((r) => allowedRoles.includes(r.name))) {
     return <Navigate to="/dashboard/default" replace />;
   }
   return children;
@@ -63,10 +60,7 @@ function ProtectedRoute({ children, allowedRoles }) {
 function AppRouter() {
   const element = useRoutes([
     ...routes,
-    {
-      path: "/navigation-hub",
-      element: <NavigationHub />,
-    },
+    { path: "/navigation-hub", element: <NavigationHub /> },
   ]);
   return element;
 }
@@ -74,15 +68,32 @@ function AppRouter() {
 export default function App() {
   const { i18n } = useTranslation();
 
+  // ✅ lang از localStorage یا "fa"
+  const [lang, setLang] = useState(() => localStorage.getItem("i18nextLng") || "fa");
+
+  useEffect(() => {
+    const handleLangChange = (lng) => setLang(lng);
+    i18n.on("languageChanged", handleLangChange);
+    return () => i18n.off("languageChanged", handleLangChange);
+  }, [i18n]);
+
+  const isRTL = isRTLLang(lang);
+
   useEffect(() => {
     const savedLanguage = localStorage.getItem("i18nextLng") || "fa";
-    i18n.changeLanguage(savedLanguage);
-    document.documentElement.setAttribute(
-      "dir",
-      savedLanguage === "fa" ? "rtl" : "ltr"
-    );
-    document.documentElement.setAttribute("lang", savedLanguage);
+    if (!localStorage.getItem("i18nextLng")) {
+      localStorage.setItem("i18nextLng", "fa");
+    }
+    if (i18n.language !== savedLanguage) {
+      i18n.changeLanguage(savedLanguage);
+    }
   }, [i18n]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("dir", isRTL ? "rtl" : "ltr");
+    document.documentElement.setAttribute("lang", lang);
+    document.body.setAttribute("dir", isRTL ? "rtl" : "ltr");
+  }, [isRTL, lang]);
 
   return (
     <HashRouter>
@@ -92,9 +103,8 @@ export default function App() {
             <MatxTheme>
               <CssBaseline />
               <div
-                style={{
-                  direction: i18n.language === "fa" ? "rtl" : "ltr",
-                }}
+                dir={isRTL ? "rtl" : "ltr"}
+                style={{ direction: isRTL ? "rtl" : "ltr" }}
               >
                 <AnimatedBackground>
                   <AppRouter />

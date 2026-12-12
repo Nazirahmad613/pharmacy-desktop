@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa" dir="rtl">
   <head>
     <meta charset="utf-8" />
     <link rel="shortcut icon" href="/favicon.ico" />
@@ -8,10 +8,19 @@
     <meta name="description" content="MatX React - Material UI admin dashboard template" />
     <meta name="keywords" content="MatX, MatX React, Material UI, Material UI React" />
     <link rel="manifest" href="/manifest.json" />
+
+    <!-- فونت‌های لاتین (Roboto) -->
     <link
       href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700,900"
       rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css?family=Material+Icons" rel="stylesheet" />
+
+    <!-- ✅ فونت فارسی وزیرمتن — در کل سیستم اعمال می‌شود -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css"
+    />
+
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.12.0/styles/atelier-cave-light.min.css" />
@@ -19,14 +28,11 @@
     <title> سیستم مدیریت شفاخانه الفلاح</title>
 
     <style>
-
-
-body{
-
-direction: rtl;
-font-language-override: normal;
-}
-
+      body {
+        direction: rtl;
+        font-language-override: normal;
+        font-family: "Vazirmatn", "IRANSans", "Roboto", "Tahoma", sans-serif;
+      }
 
       .matx-loader {
         display: inline-block;
@@ -63,30 +69,16 @@ font-language-override: normal;
         border-color: #1976d2 transparent transparent transparent;
       }
 
-      .matx-loader div:nth-child(1) {
-        animation-delay: -0.45s;
-      }
-
-      .matx-loader div:nth-child(2) {
-        animation-delay: -0.3s;
-      }
-
-      .matx-loader div:nth-child(3) {
-        animation-delay: -0.15s;
-      }
+      .matx-loader div:nth-child(1) { animation-delay: -0.45s; }
+      .matx-loader div:nth-child(2) { animation-delay: -0.3s; }
+      .matx-loader div:nth-child(3) { animation-delay: -0.15s; }
 
       @keyframes matx-loader {
-        0% {
-          transform: rotate(0deg);
-        }
-        100% {
-          transform: rotate(360deg);
-        }
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
       }
     </style>
-    
-  
-
+  </head>
   <body>
     <div id="root">
       <div class="matx-loader">

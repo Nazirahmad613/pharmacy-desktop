@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../../../../api';
 import { toast } from 'react-toastify';
-
+import MainLayoutjur from '../../../../../components/Mainlayoutjur';
 const PharmacyMedications = () => {
   const [medications, setMedications] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -182,6 +182,9 @@ const PharmacyMedications = () => {
   };
 
   return (
+    <MainLayoutjur title="💊 مدیریت دواها" dir="rtl">
+
+    
     <div style={styles.container}>
       <div style={styles.header}>
         <div>
@@ -311,7 +314,7 @@ const PharmacyMedications = () => {
                 </button>
                 <button
                   type="submit"
-                  style={{ ...styles.btn, background: '#8b5cf6', color: 'white' }}
+                  style={{ ...styles.btn, background: '#dedce4', color: 'white' }}
                 >
                   {editingMed ? 'ذخیره تغییرات' : 'افزودن'}
                 </button>
@@ -321,6 +324,7 @@ const PharmacyMedications = () => {
         </div>
       )}
     </div>
+    </MainLayoutjur>
   );
 };
 
