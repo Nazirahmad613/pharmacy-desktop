@@ -1,0 +1,23 @@
+{
+    "name": "nazirahmad613/universal-lookup",
+    "description": "Reusable, multilingual lookup/reference data package for Laravel applications.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "illuminate/database": "^11.0|^12.0",
+        "illuminate/support": "^11.0|^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "NazirAhmad\\UniversalLookup\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "NazirAhmad\\UniversalLookup\\UniversalLookupServiceProvider"
+            ]
+        }
+    }
+}

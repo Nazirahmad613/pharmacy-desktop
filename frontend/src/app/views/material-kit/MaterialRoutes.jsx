@@ -69,10 +69,15 @@ const AppPharmacyExecutions = Loadable(lazy(() => import("./pharmacy/executions/
 // ===== Departments =====
 const AppDepartmentsPage = Loadable(lazy(() => import("./departments/DepartmentsPage")));
 
+// ===== Universal Lookup =====
+const LookupPage = Loadable(
+  lazy(() => import("./lookups/LookupPage"))
+);
+
 const ADMINS = [ROLES.ADMIN, ROLES.SUPER_ADMIN];
 
 // ============================================================
-// ===== Routes =====
+// Routes
 // ============================================================
 const materialRoutes = [
   // ===== Material UI Samples =====
@@ -88,7 +93,7 @@ const materialRoutes = [
   { path: "/material/dialog", element: <RoleRoute allowedRoles={ADMINS}><AppDialog /></RoleRoute> },
   { path: "/material/snackbar", element: <RoleRoute allowedRoles={ADMINS}><AppSnackbar /></RoleRoute> },
 
-  // ===== Forms & Data Entry (standalone) =====
+  // ===== Forms & Data Entry =====
   { path: "/material/addinformation", element: <RoleRoute allowedRoles={ADMINS}><AppAddmedication /></RoleRoute> },
   { path: "/material/changes", element: <RoleRoute allowedRoles={[...ADMINS, ROLES.ACCOUNTANT]}><AppAddchanges /></RoleRoute> },
   { path: "/material/pres_insert", element: <RoleRoute allowedRoles={[...ADMINS, ROLES.DOCTOR]}><AppAddprescriptions /></RoleRoute> },
@@ -147,6 +152,9 @@ const materialRoutes = [
       { path: "addcatagory", element: <AppAddcatagory /> },
       { path: "departments", element: <AppDepartmentsPage /> },
       { path: "logs", element: <AppAddlogs /> },
+
+      // Universal Lookup
+      { path: "lookups", element: <LookupPage /> },
     ],
   },
 
@@ -159,10 +167,7 @@ const materialRoutes = [
       </RoleRoute>
     ),
     children: [
-      {
-        path: "backup",
-        element: <AppSystemBackup />,
-      },
+      { path: "backup", element: <AppSystemBackup /> },
     ],
   },
 

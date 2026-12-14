@@ -23,6 +23,7 @@ class Account extends Model
         // مشخصات اصلی حساب
         'account_code',
         'account_name',
+        'points_balance',
 
         // نوع و دسته‌بندی
         'account_type',

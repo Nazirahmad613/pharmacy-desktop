@@ -1,0 +1,303 @@
+/* ===== ریست صفحه ===== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+}
+
+#root {
+  width: 100%;
+  min-height: 100%;
+}
+
+/* ===== لایه اصلی با پس‌زمینه متحرک ===== */
+.main-layout {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  transition: background-image 1.5s ease-in-out;
+}
+
+/* ===== لایه پوشش — بدون بک‌گراند اضافه، فقط عکس دیده می‌شود ===== */
+.background-overlay {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+
+/* ===== عنوان صفحه ===== */
+.layout-title {
+  text-align: center;
+  padding: 20px 20px 0 20px;
+  margin: 0;
+  font-size: 2rem;
+  color: #1f2937;
+  flex-shrink: 0;
+}
+
+/* ===== محتوا ===== */
+.layout-content {
+  position: relative;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 20px 20px 20px;
+  width: 100%;
+  flex: 1;
+  direction: inherit;
+  font-family: "Vazirmatn", "IRANSans", "Tahoma", sans-serif;
+  color: #1f2937;
+}
+
+/* ===== استایل فرم‌ها و کانتینرها ===== */
+.form-container {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  direction: inherit;
+}
+
+.form-container:first-child {
+  margin-top: 0;
+}
+
+.form-container h1,
+.form-container h3 {
+  margin-bottom: 16px;
+  color: #111827;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 8px;
+  text-align: right;
+  font-weight: 700;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  direction: inherit;
+}
+
+.form-grid > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-grid label {
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #374151;
+  font-size: 14px;
+  text-align: right;
+}
+
+.form-grid input,
+.form-grid select {
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  background-color: #ffffff;
+  color: #111827;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  direction: inherit;
+  text-align: right;
+  font-family: inherit;
+}
+
+.form-grid input::placeholder {
+  color: #9ca3af;
+}
+
+.form-grid input:focus,
+.form-grid select:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.form-grid input[readOnly] {
+  background-color: #f3f4f6;
+  color: #4b5563;
+  cursor: default;
+}
+
+/* ===== جدول — یکسان برای همه صفحات ===== */
+.table-container {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px;
+  overflow-x: auto;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  direction: inherit;
+}
+
+.table-container h3 {
+  margin-bottom: 16px;
+  color: #111827;
+  text-align: right;
+  font-weight: 700;
+}
+
+/* ✅ همه جداول HTML خالص — RTL و راست‌چین */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  direction: inherit;
+  font-family: "Vazirmatn", "IRANSans", "Tahoma", sans-serif;
+  color: #111827;
+  background-color: #ffffff;
+}
+
+th {
+  background-color: #f3f4f6;
+  padding: 12px;
+  text-align: right;
+  border: 1px solid #e5e7eb;
+  font-weight: 700;
+  color: #111827;
+  white-space: nowrap;
+}
+
+td {
+  padding: 10px;
+  text-align: right;
+  border: 1px solid #e5e7eb;
+  color: #1f2937;
+  background-color: #ffffff;
+}
+
+tbody tr:nth-child(even) td {
+  background-color: #f9fafb;
+}
+
+tbody tr:hover td {
+  background-color: #eff6ff;
+}
+
+/* ===== دکمه‌ها ===== */
+button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+button:hover {
+  filter: brightness(0.95);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+.edit {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.delete {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.save-btn {
+  background-color: #059669;
+  color: #ffffff;
+}
+
+.print-btn {
+  background-color: #047857;
+  color: #ffffff;
+}
+
+.cancel-btn {
+  background-color: #6b7280;
+  color: #ffffff;
+}
+
+/* ===== دکمه‌های صفحه‌بندی ===== */
+.pagination button {
+  background-color: #e5e7eb;
+  color: #111827;
+  margin: 0 4px;
+}
+
+.pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ===== ریسپانسیو ===== */
+@media (max-width: 768px) {
+  .layout-content {
+    padding: 0 15px 15px 15px;
+  }
+
+  .form-container {
+    padding: 15px;
+    margin-bottom: 15px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .layout-title {
+    font-size: 1.5rem;
+    padding: 15px 15px 0 15px;
+  }
+
+  th, td {
+    padding: 8px;
+    font-size: 12px;
+  }
+
+  button {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .table-container {
+    padding: 12px;
+  }
+
+  .form-container {
+    padding: 12px;
+  }
+}
+
+/* ===== رفع مشکل فاصله بالای صفحه ===== */
+.layout-content > :first-child {
+  margin-top: 40px;
+}
+
+.background-overlay::before {
+  display: none;
+}

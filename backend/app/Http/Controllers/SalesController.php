@@ -7,6 +7,7 @@ use App\Models\SalesView;
 use App\Models\Journal;
 use App\Models\Account;
 use App\Models\Stock;
+use App\Models\Medication;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -16,12 +17,15 @@ use App\Services\StockService;
 
 class SalesController extends Controller
 {
+    /* ============================================================
+     * لیست فروش‌ها
+     * ============================================================ */
     public function index()
     {
         $sales = Sales::with([
             'customer',
             'items.supplier',
-            'items.medication',
+            'items.medication.unit',   // 👈 واحد را هم بیاور
             'items.category',
         ])->get()->map(function ($sale) {
 
@@ -50,6 +54,8 @@ class SalesController extends Controller
                         'quantity'      => $item->quantity,
                         'unit_sales'    => $item->unit_sales,
                         'total_sales'   => $item->total_sales,
+                        'unit_name'     => $item->unit_name ?? '-',      // 👈
+                        'unit_symbol'   => $item->unit_symbol ?? '-',    // 👈
                     ];
                 }),
             ];
@@ -58,9 +64,9 @@ class SalesController extends Controller
         return response()->json($sales);
     }
 
-    /**
-     * ✅ بررسی موجودی یک قلم خاص قبل از ثبت فروش
-     */
+    /* ============================================================
+     * بررسی موجودی یک قلم
+     * ============================================================ */
     public function checkStockBeforeSale(Request $request)
     {
         $request->validate([
@@ -72,22 +78,22 @@ class SalesController extends Controller
 
         try {
             $typeValue = $request->type && $request->type !== '' ? $request->type : null;
-            
+
             $availableStock = StockService::getAvailableQuantity(
                 $request->med_id,
                 $request->supplier_id,
                 $typeValue
             );
-            
+
             $requestedQuantity = (int) $request->quantity;
             $isAvailable = $availableStock >= $requestedQuantity;
-            
-            $medication = \App\Models\Medication::find($request->med_id);
-            $supplier = Account::find($request->supplier_id);
-            
-            $medName = $medication->gen_name ?? $medication->brand_name ?? 'نامشخص';
+
+            $medication = Medication::find($request->med_id);
+            $supplier   = Account::find($request->supplier_id);
+
+            $medName      = $medication->gen_name ?? $medication->brand_name ?? 'نامشخص';
             $supplierName = $supplier->account_name ?? $supplier->full_name ?? 'نامشخص';
-            
+
             return response()->json([
                 'success'            => true,
                 'available'          => $isAvailable,
@@ -98,28 +104,30 @@ class SalesController extends Controller
                 'supplier_id'        => $request->supplier_id,
                 'supplier_name'      => $supplierName,
                 'type'               => $request->type,
-                'message'            => $isAvailable 
-                    ? "✅ موجودی کافی است (موجودی انبار: {$availableStock})" 
-                    : "❌ موجودی کافی نیست! موجودی انبار: {$availableStock} - درخواستی: {$requestedQuantity}"
+                'unit_name'          => $medication->unit->name ?? null,   // 👈
+                'message'            => $isAvailable
+                    ? "✅ موجودی کافی است (موجودی انبار: {$availableStock})"
+                    : "❌ موجودی کافی نیست! موجودی انبار: {$availableStock} - درخواستی: {$requestedQuantity}",
             ]);
-            
+
         } catch (\Exception $e) {
             Log::error('Check stock error', [
                 'error'   => $e->getMessage(),
-                'request' => $request->all()
+                'request' => $request->all(),
             ]);
+
             return response()->json([
                 'success'        => false,
                 'available'      => false,
                 'total_quantity' => 0,
-                'message'        => 'خطا در بررسی موجودی: ' . $e->getMessage()
+                'message'        => 'خطا در بررسی موجودی: ' . $e->getMessage(),
             ], 500);
         }
     }
 
-    /**
-     * ✅ بررسی موجودی چند قلم همزمان
-     */
+    /* ============================================================
+     * بررسی موجودی چند قلم
+     * ============================================================ */
     public function checkMultipleStockBeforeSale(Request $request)
     {
         $request->validate([
@@ -132,20 +140,20 @@ class SalesController extends Controller
 
         try {
             $unavailableItems = [];
-            
+
             foreach ($request->items as $index => $item) {
                 $typeValue = isset($item['type']) && $item['type'] !== '' ? $item['type'] : null;
-                
+
                 $availableStock = StockService::getAvailableQuantity(
                     $item['med_id'],
                     $item['supplier_id'],
                     $typeValue
                 );
-                
+
                 if ($availableStock < $item['quantity']) {
-                    $medication = \App\Models\Medication::find($item['med_id']);
-                    $supplier = Account::find($item['supplier_id']);
-                    
+                    $medication = Medication::find($item['med_id']);
+                    $supplier   = Account::find($item['supplier_id']);
+
                     $unavailableItems[] = [
                         'index'              => $index,
                         'med_id'             => $item['med_id'],
@@ -154,39 +162,43 @@ class SalesController extends Controller
                         'supplier_name'      => $supplier->account_name ?? $supplier->full_name ?? 'نامشخص',
                         'type'               => $item['type'] ?? 'بدون نوع',
                         'requested_quantity' => $item['quantity'],
-                        'available_quantity' => $availableStock
+                        'available_quantity' => $availableStock,
+                        'unit_name'          => $medication->unit->name ?? null,  // 👈
                     ];
                 }
             }
-            
+
             if (count($unavailableItems) > 0) {
                 return response()->json([
                     'success'           => false,
                     'message'           => 'برخی از اقلام موجودی کافی ندارند',
-                    'unavailable_items' => $unavailableItems
+                    'unavailable_items' => $unavailableItems,
                 ], 422);
             }
-            
+
             return response()->json([
                 'success' => true,
-                'message' => 'همه اقلام موجودی کافی دارند'
+                'message' => 'همه اقلام موجودی کافی دارند',
             ]);
-            
+
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'خطا در بررسی موجودی',
-                'error'   => $e->getMessage()
+                'error'   => $e->getMessage(),
             ], 500);
         }
     }
 
+    /* ============================================================
+     * ثبت فروش
+     * ============================================================ */
     public function store(Request $request)
     {
         DB::beginTransaction();
 
         try {
-            $validated = $request->validate([
+            $request->validate([
                 'sales_date'          => 'required|date',
                 'cust_id'             => 'required|exists:accounts,id',
                 'tazkira_number'      => 'nullable|string',
@@ -201,58 +213,23 @@ class SalesController extends Controller
                 'items.*.unit_sales'  => 'required|numeric|min:0',
             ]);
 
-            $stockErrors = [];
-            
-            foreach ($request->items as $index => $item) {
-                // ✅ بررسی اعتبار تأمین‌کننده از جدول accounts
-                $supplier = Account::where('id', $item['supplier_id'])
-                    ->where('account_type', 'payable')
-                    ->first();
+            $stockErrors = $this->validateSuppliersAndStock($request->items);
 
-                if (!$supplier) {
-                    throw new \Exception("تأمین‌کننده با شناسه {$item['supplier_id']} در حسابات معتبر نیست");
-                }
-
-                $typeValue = isset($item['type']) && $item['type'] !== '' ? $item['type'] : null;
-                
-                $availableStock = StockService::getAvailableQuantity(
-                    $item['med_id'],
-                    $item['supplier_id'],
-                    $typeValue
-                );
-                
-                if ($availableStock < $item['quantity']) {
-                    $medication = \App\Models\Medication::find($item['med_id']);
-                    $medName = $medication->gen_name ?? $medication->brand_name ?? 'نامشخص';
-                    
-                    $stockErrors[] = [
-                        'index'         => $index,
-                        'med_id'        => $item['med_id'],
-                        'med_name'      => $medName,
-                        'supplier_id'   => $item['supplier_id'],
-                        'supplier_name' => $supplier->account_name ?? $supplier->full_name ?? 'نامشخص',
-                        'type'          => $item['type'] ?? 'بدون نوع',
-                        'requested'     => $item['quantity'],
-                        'available'     => $availableStock
-                    ];
-                }
-            }
-            
             if (!empty($stockErrors)) {
                 DB::rollBack();
                 return response()->json([
                     'success' => false,
                     'message' => 'موجودی برخی اقلام کافی نیست',
-                    'errors'  => $stockErrors
+                    'errors'  => $stockErrors,
                 ], 422);
             }
 
             $totalSales = collect($request->items)
                 ->sum(fn($i) => $i['quantity'] * $i['unit_sales']);
 
-            $discount = $request->discount ?? 0;
-            $netSales = $totalSales - $discount;
-            $totalPaid = min($request->total_paid ?? 0, $netSales);
+            $discount  = (float) ($request->discount ?? 0);
+            $netSales  = $totalSales - $discount;
+            $totalPaid = min((float) ($request->total_paid ?? 0), $netSales);
 
             $sale = Sales::create([
                 'sales_date'     => $request->sales_date,
@@ -273,7 +250,7 @@ class SalesController extends Controller
                     'type'        => $item['type'] ?? null,
                     'quantity'    => $item['quantity'],
                     'unit_sales'  => $item['unit_sales'],
-                    'total_sales' => $item['quantity'] * $item['unit_sales'],
+                    // total_sales در مدل SalesItem به‌صورت booted() محاسبه می‌شود
                 ]);
 
                 StockService::decrease(
@@ -300,7 +277,7 @@ class SalesController extends Controller
                 'success' => true,
                 'message' => 'فروش با موفقیت ثبت شد',
                 'sale_id' => $sale->sales_id,
-                'data'    => $sale->load(['items.medication', 'items.supplier', 'customer'])
+                'data'    => $sale->load(['items.medication.unit', 'items.supplier', 'customer']),
             ], 201);
 
         } catch (\Exception $e) {
@@ -309,11 +286,14 @@ class SalesController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'خطا در ثبت فروش: ' . $e->getMessage(),
-                'error'   => $e->getMessage()
+                'error'   => $e->getMessage(),
             ], 500);
         }
     }
 
+    /* ============================================================
+     * بروزرسانی فروش
+     * ============================================================ */
     public function update(Request $request, $sales_id)
     {
         DB::beginTransaction();
@@ -340,6 +320,7 @@ class SalesController extends Controller
 
             $oldData = $sale->load('items')->toArray();
 
+            // برگرداندن موجودی قبلی
             foreach ($sale->items as $oldItem) {
                 StockService::reverseDecrease(
                     $oldItem->med_id,
@@ -349,58 +330,23 @@ class SalesController extends Controller
                 );
             }
 
-            $stockErrors = [];
-            
-            foreach ($request->items as $index => $item) {
-                // ✅ بررسی اعتبار تأمین‌کننده از جدول accounts
-                $supplier = Account::where('id', $item['supplier_id'])
-                    ->where('account_type', 'payable')
-                    ->first();
+            $stockErrors = $this->validateSuppliersAndStock($request->items);
 
-                if (!$supplier) {
-                    throw new \Exception("تأمین‌کننده با شناسه {$item['supplier_id']} در حسابات معتبر نیست");
-                }
-
-                $typeValue = isset($item['type']) && $item['type'] !== '' ? $item['type'] : null;
-                
-                $availableStock = StockService::getAvailableQuantity(
-                    $item['med_id'],
-                    $item['supplier_id'],
-                    $typeValue
-                );
-                
-                if ($availableStock < $item['quantity']) {
-                    $medication = \App\Models\Medication::find($item['med_id']);
-                    $medName = $medication->gen_name ?? $medication->brand_name ?? 'نامشخص';
-                    
-                    $stockErrors[] = [
-                        'index'         => $index,
-                        'med_id'        => $item['med_id'],
-                        'med_name'      => $medName,
-                        'supplier_id'   => $item['supplier_id'],
-                        'supplier_name' => $supplier->account_name ?? $supplier->full_name ?? 'نامشخص',
-                        'type'          => $item['type'] ?? 'بدون نوع',
-                        'requested'     => $item['quantity'],
-                        'available'     => $availableStock
-                    ];
-                }
-            }
-            
             if (!empty($stockErrors)) {
                 DB::rollBack();
                 return response()->json([
                     'success' => false,
                     'message' => 'موجودی برخی اقلام کافی نیست',
-                    'errors'  => $stockErrors
+                    'errors'  => $stockErrors,
                 ], 422);
             }
 
             $totalSales = collect($request->items)
                 ->sum(fn($i) => $i['quantity'] * $i['unit_sales']);
 
-            $discount = $request->discount ?? 0;
-            $netSales = $totalSales - $discount;
-            $totalPaid = min($request->total_paid ?? 0, $netSales);
+            $discount  = (float) ($request->discount ?? 0);
+            $netSales  = $totalSales - $discount;
+            $totalPaid = min((float) ($request->total_paid ?? 0), $netSales);
 
             $sale->items()->delete();
 
@@ -412,7 +358,6 @@ class SalesController extends Controller
                     'type'        => $item['type'] ?? null,
                     'quantity'    => $item['quantity'],
                     'unit_sales'  => $item['unit_sales'],
-                    'total_sales' => $item['quantity'] * $item['unit_sales'],
                 ]);
 
                 StockService::decrease(
@@ -448,13 +393,13 @@ class SalesController extends Controller
                 'Sale updated',
                 [
                     'old' => $oldData,
-                    'new' => $sale->load('items')->toArray()
+                    'new' => $sale->load('items')->toArray(),
                 ]
             );
 
             return response()->json([
                 'success' => true,
-                'message' => 'فروش با موفقیت بروزرسانی شد'
+                'message' => 'فروش با موفقیت بروزرسانی شد',
             ], 200);
 
         } catch (\Exception $e) {
@@ -463,11 +408,14 @@ class SalesController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'خطا در بروزرسانی فروش',
-                'error'   => $e->getMessage()
+                'error'   => $e->getMessage(),
             ], 500);
         }
     }
 
+    /* ============================================================
+     * حذف فروش
+     * ============================================================ */
     public function destroy($sales_id)
     {
         DB::beginTransaction();
@@ -508,7 +456,7 @@ class SalesController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'فروش با موفقیت حذف شد'
+                'message' => 'فروش با موفقیت حذف شد',
             ], 200);
 
         } catch (\Exception $e) {
@@ -517,11 +465,14 @@ class SalesController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'خطا در حذف فروش',
-                'error'   => $e->getMessage()
+                'error'   => $e->getMessage(),
             ], 500);
         }
     }
 
+    /* ============================================================
+     * ذخیره ژورنال
+     * ============================================================ */
     private function saveJournal($saleId, $custId, $netSales, $totalPaid, $date)
     {
         Journal::create([
@@ -549,6 +500,54 @@ class SalesController extends Controller
         }
     }
 
+    /* ============================================================
+     * بررسی تأمین‌کننده + موجودی (کمکی)
+     * ============================================================ */
+    private function validateSuppliersAndStock(array $items): array
+    {
+        $stockErrors = [];
+
+        foreach ($items as $index => $item) {
+            $supplier = Account::where('id', $item['supplier_id'])
+                ->where('account_type', 'payable')
+                ->first();
+
+            if (!$supplier) {
+                throw new \Exception("تأمین‌کننده با شناسه {$item['supplier_id']} در حسابات معتبر نیست");
+            }
+
+            $typeValue = isset($item['type']) && $item['type'] !== '' ? $item['type'] : null;
+
+            $availableStock = StockService::getAvailableQuantity(
+                $item['med_id'],
+                $item['supplier_id'],
+                $typeValue
+            );
+
+            if ($availableStock < $item['quantity']) {
+                $medication = Medication::find($item['med_id']);
+                $medName    = $medication->gen_name ?? $medication->brand_name ?? 'نامشخص';
+
+                $stockErrors[] = [
+                    'index'         => $index,
+                    'med_id'        => $item['med_id'],
+                    'med_name'      => $medName,
+                    'supplier_id'   => $item['supplier_id'],
+                    'supplier_name' => $supplier->account_name ?? $supplier->full_name ?? 'نامشخص',
+                    'type'          => $item['type'] ?? 'بدون نوع',
+                    'requested'     => $item['quantity'],
+                    'available'     => $availableStock,
+                    'unit_name'     => $medication->unit->name ?? null,   // 👈
+                ];
+            }
+        }
+
+        return $stockErrors;
+    }
+
+    /* ============================================================
+     * نمای ژورنال فروش
+     * ============================================================ */
     public function view()
     {
         try {
@@ -573,8 +572,9 @@ class SalesController extends Controller
                 ->get();
 
             return response()->json($rows);
+
         } catch (\Throwable $e) {
-            \Log::error('SalesController@view failed: ' . $e->getMessage(), [
+            Log::error('SalesController@view failed: ' . $e->getMessage(), [
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
             ]);
@@ -587,6 +587,9 @@ class SalesController extends Controller
         }
     }
 
+    /* ============================================================
+     * نمودار فروش
+     * ============================================================ */
     public function chart()
     {
         try {
@@ -601,8 +604,9 @@ class SalesController extends Controller
                 'success' => true,
                 'data'    => $rows,
             ]);
+
         } catch (\Throwable $e) {
-            \Log::error('SalesController@chart failed: ' . $e->getMessage());
+            Log::error('SalesController@chart failed: ' . $e->getMessage());
 
             return response()->json([
                 'success' => true,

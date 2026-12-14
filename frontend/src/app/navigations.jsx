@@ -321,6 +321,12 @@ const navigations = [
       icon: <BackupIcon />,
       roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN],
     },
+    {
+      name: "lookup_management",
+      path: "/material/settings/lookups",
+      icon: <CategoryIcon />,
+      roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN],
+    },
   ],
 },
       {
@@ -423,6 +429,7 @@ const PARENT_OVERRIDES = {
   "/session/forgot-password": "/session/signin",
   "/session/404": "/session/signin",
   "/material/system-settings/backup": "/material/system-settings",
+  "/material/settings/lookups": "/material/system-settings",
 };
 
 const cleanPath = (p) => (!p ? "" : String(p).replace(/\/+$/, "") || "/");

@@ -13,6 +13,7 @@ class SalesItem extends Model
 
     protected $table = 'sales_items';
     protected $primaryKey = 'sales_it_id';
+    public $timestamps = true;
 
     protected $fillable = [
         'sales_id',
@@ -23,67 +24,96 @@ class SalesItem extends Model
         'quantity',
         'unit_sales',
         'total_sales',
-        'exp_date'
+        'exp_date',
     ];
 
     protected $casts = [
-        'quantity' => 'integer',
-        'unit_sales' => 'decimal:2',
+        'quantity'    => 'integer',
+        'unit_sales'  => 'decimal:2',
         'total_sales' => 'decimal:2',
-        'exp_date' => 'date'
+        'exp_date'    => 'date',
     ];
 
-    /**
-     * ارتباط با فروش
-     */
+    // 👇 نام قلم و واحد همیشه در JSON
+    protected $with = ['medication.unit'];
+    protected $appends = ['med_name', 'unit_name', 'unit_symbol'];
+
+    /* ============================================================
+     * محاسبه خودکار total_sales قبل از ذخیره
+     * ============================================================ */
+    protected static function booted(): void
+    {
+        static::saving(function (SalesItem $item) {
+            $item->total_sales = (float) $item->quantity * (float) $item->unit_sales;
+        });
+    }
+
+    /* ============================================================
+     * Accessors
+     * ============================================================ */
+    public function getMedNameAttribute(): ?string
+    {
+        return $this->medication?->gen_name;
+    }
+
+    public function getUnitNameAttribute(): ?string
+    {
+        return $this->medication?->unit?->name;
+    }
+
+    public function getUnitSymbolAttribute(): ?string
+    {
+        return $this->medication?->unit?->symbol;
+    }
+
+    /* ============================================================
+     * روابط
+     * ============================================================ */
+
+    // ارتباط با فروش
     public function sale(): BelongsTo
     {
         return $this->belongsTo(Sales::class, 'sales_id', 'sales_id');
     }
 
-    /**
-     * ارتباط با دوا
-     */
+    // ارتباط با دوا / قلم
     public function medication(): BelongsTo
     {
         return $this->belongsTo(Medication::class, 'med_id', 'med_id');
     }
 
-    /**
-     * ✅ ارتباط با تأمین‌کننده از جدول registrations
-     */
+    // ارتباط با تأمین‌کننده از جدول registrations
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Registrations::class, 'supplier_id', 'reg_id');
     }
 
-    /**
-     * ارتباط با کتگوری
-     */
+    // ارتباط با کتگوری
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id', 'category_id');
     }
 
-    /**
-     * ✅ ارتباط با استاک برای دریافت type
-     * این متد type را از جدول stock بر اساس med_id و supplier_id دریافت می‌کند
-     */
+    // ارتباط با استاک (نسخه اصلاح‌شده)
     public function stock(): BelongsTo
     {
-        return $this->belongsTo(Stock::class, 'med_id', 'med_id')
-                    ->whereColumn('sales_items.supplier_id', 'stock.supplier_id');
+        return $this->belongsTo(Stock::class, 'med_id', 'med_id');
     }
 
-    /**
-     * ✅ متد کمکی برای گرفتن type از stock
-     */
-    public function getTypeFromStockAttribute()
+    /* ============================================================
+     * متد کمکی برای گرفتن type از stock
+     * ============================================================ */
+    public function getTypeFromStockAttribute(): ?string
     {
-        $stock = Stock::where('med_id', $this->med_id)
+        if (!$this->med_id) {
+            return $this->type;
+        }
+
+        $stock = Stock::query()
+            ->where('med_id', $this->med_id)
             ->where('supplier_id', $this->supplier_id)
             ->first();
-        
+
         return $stock->type ?? $this->type;
     }
 }
